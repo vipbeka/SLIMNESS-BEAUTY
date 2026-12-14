@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — Premium Motion Controller
+   تقنيات الرشاقة والجمال — Premium Motion Controller
    One observer, transform/opacity-first motion, dynamic DOM safe.
    ===================================================================== */
 (function () {

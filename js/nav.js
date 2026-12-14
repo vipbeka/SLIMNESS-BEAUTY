@@ -36,7 +36,7 @@
 
   // close after choosing a link (anchor jumps, return modal, track page)
   links.addEventListener('click', function (e) {
-    if (e.target.closest('a')) { setMore(false); setMenu(false); }
+    if (e.target.closest('a, button.nav-link:not(.nav-more-btn)')) { setMore(false); setMenu(false); }
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.navbar')) { setMore(false); setMenu(false); }

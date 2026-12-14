@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — Invoice Templates (4 designs)
+   تقنيات الرشاقة والجمال — Invoice Templates (4 designs)
    1) receipt  — إيصال كاشير بألوان البراند مضغوط
    2) modern   — عصري ملوّن
    3) minimal  — بسيط احترافي أبيض/أسود
@@ -49,7 +49,7 @@
     // دعم شكلين: cfg.brand.* أو cfg.shop_name مباشرة
     const brand = cfg.brand || {};
     return {
-      name: brand.name_ar || cfg.shop_name || 'سليمنس آند بيوتي تكنولوجيز',
+      name: brand.name_ar || cfg.shop_name || 'تقنيات الرشاقة والجمال',
       wa:   brand.whatsapp || cfg.whatsapp_number || '',
       email: brand.email || cfg.email_address || '',
       logo: brand.logo || cfg.logo_url || ''

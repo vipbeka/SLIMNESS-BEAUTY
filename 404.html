@@ -5,25 +5,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="sbt-build-seo">
-  <title>الصفحة مش موجودة | سليمنس آند بيوتي تكنولوجيز</title>
+  <title>الصفحة مش موجودة | تقنيات الرشاقة والجمال</title>
   <meta name="description" content="الصفحة اللي بتدور عليها مش موجودة أو اتنقلت.">
   <meta name="robots" content="noindex, follow">
   
-  <meta property="og:site_name" content="سليمنس آند بيوتي تكنولوجيز">
+  <meta property="og:site_name" content="تقنيات الرشاقة والجمال">
   <meta property="og:locale" content="ar_EG">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="الصفحة مش موجودة | سليمنس آند بيوتي تكنولوجيز">
+  <meta property="og:title" content="الصفحة مش موجودة | تقنيات الرشاقة والجمال">
   <meta property="og:description" content="الصفحة اللي بتدور عليها مش موجودة أو اتنقلت.">
   
   <meta property="og:image" content="https://example.com/assets/og-image.jpg">
   
-  <meta property="og:image:alt" content="الصفحة مش موجودة | سليمنس آند بيوتي تكنولوجيز">
+  <meta property="og:image:alt" content="الصفحة مش موجودة | تقنيات الرشاقة والجمال">
   
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="الصفحة مش موجودة | سليمنس آند بيوتي تكنولوجيز">
+  <meta name="twitter:title" content="الصفحة مش موجودة | تقنيات الرشاقة والجمال">
   <meta name="twitter:description" content="الصفحة اللي بتدور عليها مش موجودة أو اتنقلت.">
   <meta name="twitter:image" content="https://example.com/assets/og-image.jpg">
-  <meta name="twitter:image:alt" content="الصفحة مش موجودة | سليمنس آند بيوتي تكنولوجيز">
+  <meta name="twitter:image:alt" content="الصفحة مش موجودة | تقنيات الرشاقة والجمال">
   <meta name="theme-color" content="#071226">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="512x512">
@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="/css/fonts.css?v=78dbb9d0f0">
   <link rel="stylesheet" href="/css/main.css?v=291cdd473c">
   <link rel="stylesheet" href="/css/enhancements.css?v=7892430297">
-  <link rel="stylesheet" href="/css/brand-sbt.css?v=563b34646b">
+  <link rel="stylesheet" href="/css/brand-sbt.css?v=ec84845cd4">
   <link rel="stylesheet" href="/css/seo-pages.css?v=70d753b089">
   
 </head>
@@ -43,10 +43,10 @@
 <a class="skip-link" href="#main">تخطي للمحتوى</a>
 <nav class="navbar" aria-label="القائمة الرئيسية">
   <div class="navbar-inner">
-    <a href="/" class="nav-brand" aria-label="سليمنس آند بيوتي تكنولوجيز — الرئيسية">
-      <div class="nav-brand-logo"><picture><source srcset="/assets/logo-128.webp" type="image/webp"><img data-bind="brand.logo" src="/assets/logo-128.png" alt="شعار سليمنس آند بيوتي تكنولوجيز" width="44" height="44" decoding="async"></picture></div>
+    <a href="/" class="nav-brand" aria-label="تقنيات الرشاقة والجمال — الرئيسية">
+      <div class="nav-brand-logo"><picture><source srcset="/assets/logo-128.webp" type="image/webp"><img data-bind="brand.logo" src="/assets/logo-128.png" alt="شعار تقنيات الرشاقة والجمال" width="52" height="52" decoding="async"></picture></div>
       <div class="nav-brand-text">
-        <span class="nav-brand-name" data-bind="brand.name_ar">سليمنس آند بيوتي تكنولوجيز</span>
+        <span class="nav-brand-name" data-bind="brand.name_ar">تقنيات الرشاقة والجمال</span>
         <span class="nav-brand-tag" data-bind="brand.tagline">أجهزة تخسيس وعلاج طبيعي وتجميل</span>
       </div>
     </a>
@@ -54,6 +54,8 @@
     <!-- Primary links always visible; .nav-more holds the rest:
          >=1280px inline (display:contents) · 768–1279px «المزيد» dropdown · <768px hamburger menu -->
     <div class="nav-links" id="navLinks">
+      <button type="button" class="nav-link nav-mobile-only" onclick="openCart()"><i class="fas fa-bag-shopping"></i> السلة <span class="nav-menu-count" id="menuCartBadge" style="display:none;">0</span></button>
+      <button type="button" class="nav-link nav-mobile-only" onclick="openFavModal()"><i class="fas fa-heart"></i> المفضلة <span class="nav-menu-count" id="menuFavBadge" style="display:none;">0</span></button>
       <a href="/#hero" class="nav-link nav-o1"><i class="fas fa-house"></i> الرئيسية</a>
       <a href="/#shopSection" class="nav-link nav-o3"><i class="fas fa-bag-shopping"></i> المتجر</a>
       <a href="/track.html" class="nav-link nav-link-clickable-only nav-o4"><span class="nav-link-text"><i class="fas fa-truck"></i> تتبع طلبك</span></a>
@@ -80,7 +82,8 @@
         <span class="badge" id="navCartBadge" style="display:none;">0</span>
       </button>
       <button class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false" aria-controls="navLinks">
-        <i class="fas fa-bars"></i>
+        <span class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="badge" id="navToggleBadge" style="display:none;">0</span>
       </button>
     </div>
   </div>
@@ -102,12 +105,12 @@
     <div class="footer-col">
       <div class="footer-brand">
         <div class="footer-logo">
-          <picture><source srcset="/assets/logo-128.webp" type="image/webp"><img data-bind="brand.logo" src="/assets/logo-128.png" alt="شعار سليمنس آند بيوتي تكنولوجيز" width="56" height="56" loading="lazy" decoding="async"></picture>
+          <picture><source srcset="/assets/logo-128.webp" type="image/webp"><img data-bind="brand.logo" src="/assets/logo-128.png" alt="شعار تقنيات الرشاقة والجمال" width="56" height="56" loading="lazy" decoding="async"></picture>
         </div>
-        <span class="footer-brand-name" data-bind="brand.name_ar">سليمنس آند بيوتي تكنولوجيز</span>
+        <span class="footer-brand-name" data-bind="brand.name_ar">تقنيات الرشاقة والجمال</span>
       </div>
       <p class="footer-tagline" data-bind="footer.tagline">
-        سليمنس آند بيوتي تكنولوجيز — أجهزة تخسيس وعلاج طبيعي وتجميل.
+        تقنيات الرشاقة والجمال — أجهزة تخسيس وعلاج طبيعي وتجميل.
         أجهزة أصلية بضمان، وتوصيل لكل محافظات مصر.
       </p>
       <div class="footer-social">
@@ -146,7 +149,7 @@
   </div>
 
   <div class="footer-bottom container">
-    <span>© <span id="year">2026</span> سليمنس آند بيوتي تكنولوجيز — جميع الحقوق محفوظة</span>
+    <span>© <span id="year">2026</span> تقنيات الرشاقة والجمال — جميع الحقوق محفوظة</span>
     <span>أجهزة أصلية بضمان</span>
   </div>
   <div class="footer-powered" style="text-align:center;padding:14px 20px 18px;font-size:0.86rem;color:var(--text-2,#6b6357);letter-spacing:0.3px;" dir="ltr">
@@ -154,8 +157,8 @@
   </div>
 </footer>
 <script type="application/json" id="sbtPageData">{"type":"404"}</script>
-<script defer src="/js/site-config.js?v=ea59446719"></script>
-<script defer src="/js/nav.js?v=1c731c6ce4"></script>
-<script defer src="/js/product-page.js?v=2c445ad21b"></script>
+<script defer src="/js/site-config.js?v=ff1c58f2b8"></script>
+<script defer src="/js/nav.js?v=db639419aa"></script>
+<script defer src="/js/product-page.js?v=0aca06bfdc"></script>
 </body>
 </html>

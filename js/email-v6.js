@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — Brevo Email Integration
+   تقنيات الرشاقة والجمال — Brevo Email Integration
    - يبعت إيميلات تأكيد الطلب، تحديث الحالة، الديبوزت، الاسترجاع
    - الإعدادات بتيجي من settings.email في Supabase
    ===================================================================== */
@@ -19,8 +19,8 @@
     return {
       apiKey:      (e.brevo_api_key || '').trim(),
       senderEmail: (e.brevo_sender_email || '').trim(),
-      senderName:  (e.brevo_sender_name || brand.name_ar || 'سليمنس آند بيوتي تكنولوجيز').trim(),
-      shopName:    brand.name_ar || 'سليمنس آند بيوتي تكنولوجيز',
+      senderName:  (e.brevo_sender_name || brand.name_ar || 'تقنيات الرشاقة والجمال').trim(),
+      shopName:    brand.name_ar || 'تقنيات الرشاقة والجمال',
       whatsapp:    String(brand.whatsapp || '').replace(/\D/g, ''),
       ownerEmail:  (e.owner_email || '').trim(),
       flags:       e

@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — generated SEO pages (/p/, /c/, 404)
+   تقنيات الرشاقة والجمال — generated SEO pages (/p/, /c/, 404)
    ---------------------------------------------------------------------
    - Add to cart: SAME localStorage key and line format as js/app.js
      (rody_cart_v2, { key: id|colour, productId, color, qty, image,
@@ -48,7 +48,11 @@
     var count = Array.isArray(cart) ? cart.reduce(function (s, it) { return s + (Number(it.qty) || 0); }, 0) : 0;
     var cb = $('navCartBadge'), fb = $('navFavBadge');
     if (cb) { cb.textContent = count; cb.style.display = count ? '' : 'none'; }
-    if (fb) { var n = Array.isArray(favs) ? favs.length : 0; fb.textContent = n; fb.style.display = n ? '' : 'none'; }
+    var n = Array.isArray(favs) ? favs.length : 0;
+    if (fb) { fb.textContent = n; fb.style.display = n ? '' : 'none'; }
+    [['menuCartBadge', count], ['menuFavBadge', n], ['navToggleBadge', count]].forEach(function (b) {
+      var el = $(b[0]); if (el) { el.textContent = b[1]; el.style.display = b[1] ? '' : 'none'; }
+    });
   }
   updateBadges();
   window.addEventListener('storage', function (e) { if (e.key === CART_KEY || e.key === FAV_KEY) updateBadges(); });

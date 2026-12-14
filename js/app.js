@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — Frontend App Logic (Enhanced)
+   تقنيات الرشاقة والجمال — Frontend App Logic (Enhanced)
    - يعرض: الإعدادات / الأقسام / المنتجات / الآراء
    - يدير: السلة، المفضلة، عرض المنتج، الـ checkout
    - مميزات: variants ألوان، صور متعددة، COD+ديبوزت، فودافون/إنستاباي
@@ -26,7 +26,7 @@ window.SBT_setImgSrc = function (el, url) {
   const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   // بيانات البراند الثابتة (js/site-config.js)
   const SITE = window.SBT_SITE_CONFIG || { brand: {}, hero: {} };
-  const BRAND_NAME = (SITE.brand && SITE.brand.name_ar) || 'سليمنس آند بيوتي تكنولوجيز';
+  const BRAND_NAME = (SITE.brand && SITE.brand.name_ar) || 'تقنيات الرشاقة والجمال';
   const BRAND_WA = (SITE.brand && SITE.brand.whatsapp) || '201016019537';
 
   // Keep page scrolling available unless an actual modal/cart overlay is open.
@@ -1397,6 +1397,9 @@ window.SBT_setImgSrc = function (el, url) {
       fav.style.display = favCount > 0 ? 'flex' : 'none';
     }
     set('dockFavBadge', favCount);
+    set('menuCartBadge', count);
+    set('menuFavBadge', favCount);
+    set('navToggleBadge', count);
   }
 
   function renderCartDrawer() {

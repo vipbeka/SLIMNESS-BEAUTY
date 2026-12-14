@@ -1,5 +1,5 @@
 /* =====================================================================
-   سليمنس آند بيوتي تكنولوجيز — Shared Data Layer (Supabase-backed)
+   تقنيات الرشاقة والجمال — Shared Data Layer (Supabase-backed)
    - الاتصال يتظبط من js/site-config.js. لو Supabase مش متظبط: المتجر
      بيشتغل من DEFAULT_SETTINGS + الكتالوج التجريبي في data.js، والطلب
      بيتبعت كامل على واتساب.
@@ -41,7 +41,7 @@
   // ملاحظة: brand و hero بيتغلب عليهم دائماً js/site-config.js (lockBrand)
   const DEFAULT_SETTINGS = {
     brand: {
-      name_ar: 'سليمنس آند بيوتي تكنولوجيز',
+      name_ar: 'تقنيات الرشاقة والجمال',
       name_en: 'SLIMNESS & BEAUTY TECHNOLOGIES',
       tagline: 'أجهزة تخسيس وعلاج طبيعي وتجميل',
       logo: 'assets/logo.png',
@@ -106,7 +106,7 @@
     why: {
       eyebrow: 'ليه تختارنا',
       title_part1: 'ليه',
-      title_part2: 'سليمنس آند بيوتي تكنولوجيز؟',
+      title_part2: 'تقنيات الرشاقة والجمال؟',
       subtitle: 'لأننا بنختار كل جهاز بعناية، وبنفضل جنبك من أول استشارة لحد ما الجهاز يشتغل عندك.',
       cards: [
         { icon: 'fa-certificate',     title: 'أجهزة أصلية',          text: 'كل جهاز أصلي ومعاه ضمان، ومختار بعناية علشان يدي نتيجة حقيقية.' },
@@ -186,13 +186,13 @@
       button_text: 'كلمنا واتساب الآن'
     },
     footer: {
-      tagline: 'سليمنس آند بيوتي تكنولوجيز — أجهزة تخسيس وعلاج طبيعي وتجميل.\nأجهزة أصلية بضمان، وتوصيل لكل محافظات مصر.',
+      tagline: 'تقنيات الرشاقة والجمال — أجهزة تخسيس وعلاج طبيعي وتجميل.\nأجهزة أصلية بضمان، وتوصيل لكل محافظات مصر.',
       socials: { instagram: '', whatsapp: '201016019537', facebook: '', tiktok: '' }
     },
     email: {
       brevo_api_key: '',
       brevo_sender_email: '',
-      brevo_sender_name: 'سليمنس آند بيوتي تكنولوجيز',
+      brevo_sender_name: 'تقنيات الرشاقة والجمال',
       notify_order_confirm: true,
       notify_processing:    true,
       notify_shipped:       true,
