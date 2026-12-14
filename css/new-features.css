@@ -1,0 +1,486 @@
+/* =============================================================
+   NEW FEATURES STYLES — SBT
+   - 📸 Screenshot Receipt Review (admin badges + modal box)
+   - ⭐ Customer Reviews System (track page + admin tabs)
+   ============================================================= */
+
+/* ============================================================
+   📸 SCREENSHOT REVIEW (admin) — Payment Screenshot indicators
+   ============================================================ */
+.screenshot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.screenshot-badge.new-screenshot {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  animation: screenshot-pulse 1.8s ease-in-out infinite;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+.screenshot-badge.approved {
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+  color: #047857;
+  border: 1px solid #10b981;
+}
+.screenshot-badge.rejected {
+  background: linear-gradient(135deg, #fee2e2, #fecaca);
+  color: #b91c1c;
+  border: 1px solid #ef4444;
+}
+@keyframes screenshot-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35); }
+  50% { transform: scale(1.05); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.55); }
+}
+tr.row-has-screenshot {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.06), rgba(217, 119, 6, 0.03)) !important;
+  border-right: 4px solid #f59e0b;
+}
+
+/* Screenshot review modal box */
+.screenshot-review-box {
+  border: 2px solid var(--accent-warm);
+  background: linear-gradient(135deg, var(--bg), var(--bg));
+}
+.screenshot-review-box.approved {
+  border-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.06), rgba(5, 150, 105, 0.03));
+}
+.screenshot-review-box.rejected {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.06), rgba(185, 28, 28, 0.03));
+}
+.screenshot-review-box.pending_review {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.10), rgba(217, 119, 6, 0.05));
+}
+.screenshot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.screenshot-status.approved { background: rgba(16, 185, 129, 0.12); color: #047857; }
+.screenshot-status.rejected { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+.screenshot-status.pending  { background: rgba(245, 158, 11, 0.15); color: #92400e; }
+
+/* ============================================================
+   ⭐ TRACK PAGE — REVIEW CARDS (customer side)
+   ============================================================ */
+.trk-review-section {
+  margin-top: 14px;
+}
+.trk-review-card {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.05), rgba(var(--light-rgb), 0.6));
+  border: 1px solid rgba(var(--accent-rgb), 0.20);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.trk-review-card .trk-rv-product {
+  display: flex; align-items: center; gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed rgba(var(--accent-rgb), 0.25);
+  margin-bottom: 14px;
+}
+.trk-review-card .trk-rv-thumb {
+  width: 60px; height: 60px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid rgba(var(--accent-rgb), 0.4);
+  flex-shrink: 0;
+  background: #fff;
+}
+.trk-review-card .trk-rv-thumb-ph {
+  width: 60px; height: 60px;
+  border-radius: 12px;
+  background: rgba(var(--accent-rgb), 0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--brand-dark, var(--text)); font-size: 1.3rem;
+  flex-shrink: 0;
+  border: 2px solid rgba(var(--accent-rgb), 0.30);
+}
+.trk-review-card .trk-rv-name { font-weight: 900; color: var(--text, #0F1D33); font-size: 0.96rem; }
+.trk-review-card .trk-rv-sub  { font-size: 0.78rem; color: var(--text-2, #7d6446); margin-top: 2px; }
+
+.rating-input {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  direction: ltr;
+}
+.rating-input .star-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.9rem;
+  color: #e5e7eb;
+  cursor: pointer;
+  padding: 2px;
+  transition: all 0.18s;
+}
+.rating-input .star-btn:hover,
+.rating-input .star-btn.active {
+  color: #f59e0b;
+  transform: scale(1.12);
+}
+.trk-review-thanks {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.08));
+  border: 1px solid rgba(var(--accent-rgb), 0.30);
+  color: var(--brand-dark, var(--text));
+  padding: 16px 18px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+  margin-top: 10px;
+}
+.trk-review-thanks i {
+  display: block;
+  font-size: 2rem;
+  color: var(--accent-dark);
+  margin-bottom: 8px;
+}
+.trk-already-reviewed {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px dashed rgba(34, 197, 94, 0.35);
+  color: #065f46;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+.trk-already-reviewed i { margin-left: 6px; color: #059669; }
+
+/* ============================================================
+   ⭐ ADMIN — REVIEWS TABS / STATS CARDS
+   ============================================================ */
+.testi-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.testi-stat-card {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.06), rgba(var(--light-rgb), 0.5));
+  border: 1px solid rgba(var(--accent-rgb), 0.20);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.testi-stat-card .ts-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+.testi-stat-card.pending .ts-icon { background: linear-gradient(135deg, var(--accent), var(--navy)); color: #fff; }
+.testi-stat-card.published .ts-icon { background: linear-gradient(135deg, #34d399, #059669); color: #fff; }
+.testi-stat-card.all .ts-icon { background: linear-gradient(135deg, var(--accent-warm), var(--navy)); color: #fff; }
+.testi-stat-card.product .ts-icon { background: linear-gradient(135deg, #818cf8, #6366f1); color: #fff; }
+.testi-stat-card .ts-value { font-size: 1.5rem; font-weight: 900; color: var(--text, #0F1D33); line-height: 1; }
+.testi-stat-card .ts-label { font-size: 0.78rem; color: var(--text-2, #7d6446); font-weight: 700; margin-top: 3px; }
+
+.testi-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.18);
+  padding-bottom: 0;
+}
+.testi-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 16px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-2, #7d6446);
+  cursor: pointer;
+  transition: all 0.22s;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: inherit;
+  border-radius: 8px 8px 0 0;
+  position: relative;
+}
+.testi-tab:hover { color: var(--text, #0F1D33); background: rgba(var(--accent-rgb), 0.06); }
+.testi-tab.active {
+  color: var(--text, #0F1D33);
+  border-bottom-color: var(--accent);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.08), transparent);
+}
+.testi-tab .tab-count {
+  background: rgba(var(--accent-rgb), 0.18);
+  color: var(--brand-dark, var(--text));
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  min-width: 22px;
+  text-align: center;
+}
+.testi-tab.active .tab-count { background: linear-gradient(135deg, var(--accent), var(--navy)); color: #fff; }
+.testi-tab.pending-tab .tab-count {
+  background: linear-gradient(135deg, var(--accent), var(--navy));
+  color: #fff;
+  animation: pendingPulse 2.2s ease infinite;
+}
+@keyframes pendingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--brand-rgb), 0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(var(--brand-rgb), 0); }
+}
+
+.testi-product-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(129, 140, 248, 0.08));
+  color: #4f46e5;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-right: 5px;
+}
+.testi-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.testi-empty-tab {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-3, var(--accent-dark));
+  font-weight: 700;
+}
+.testi-empty-tab i {
+  display: block;
+  font-size: 2.5rem;
+  color: var(--accent-dark);
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+/* تحسين الشكل في الجوال */
+@media (max-width: 540px) {
+  .testi-tab { padding: 8px 12px; font-size: 0.84rem; }
+  .testi-stat-card { padding: 12px 14px; }
+  .testi-stat-card .ts-icon { width: 38px; height: 38px; }
+  .testi-stat-card .ts-value { font-size: 1.25rem; }
+}
+
+/* ============================================================
+   🌟 Customer Tiers + Product Reviews + Screenshot Badges
+   (مستوردة من موقع AMIRA — v3)
+   ============================================================ */
+
+/* ===== Product Reviews Section (داخل صفحة المنتج) ===== */
+.pd-reviews-section {
+  margin-top: 24px;
+  padding: 18px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.04), rgba(var(--brand-rgb), 0.03));
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  border-radius: 16px;
+}
+.pd-reviews-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--brand-dark, var(--navy-dark));
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-reviews-title i { color: #f59e0b; }
+.pd-reviews-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pd-review-item {
+  background: #fff;
+  border: 1px solid rgba(var(--accent-rgb), 0.15);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.06);
+}
+.pd-review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pd-review-avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--bg-3), var(--accent));
+  color: #fff;
+  font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.pd-review-meta { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pd-review-meta strong { font-size: 0.92rem; color: var(--text); }
+.pd-review-city { font-size: 0.78rem; color: var(--text-3); }
+.pd-review-stars { color: #f59e0b; font-size: 0.92rem; letter-spacing: 1px; }
+.pd-review-text { font-size: 0.9rem; line-height: 1.7; color: var(--text-2); margin: 4px 0 6px; }
+.pd-review-date { font-size: 0.74rem; color: var(--text-3); }
+.pd-no-reviews {
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--text-3);
+  font-size: 0.92rem;
+  background: rgba(255,255,255,0.5);
+  border-radius: 10px;
+}
+.pd-no-reviews i { font-size: 1.6rem; margin-bottom: 6px; display: block; opacity: 0.6; }
+.pd-review-cta {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fff;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(var(--accent-rgb), 0.35);
+}
+.pd-review-cta > i {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--bg-3), var(--accent));
+  color: #fff;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.pd-review-cta > div {
+  flex: 1; min-width: 200px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.pd-review-cta strong { font-size: 0.92rem; color: var(--text); }
+.pd-review-cta span { font-size: 0.8rem; color: var(--text-2); }
+
+/* ===== Screenshot Status Badges (في صفحة الطلبات بالأدمن) ===== */
+.screenshot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.screenshot-badge.new-screenshot {
+  background: rgba(245,158,11,0.15);
+  color: #b45309;
+  border: 1px solid rgba(245,158,11,0.4);
+  animation: pulse-yellow 1.8s ease-in-out infinite;
+}
+.screenshot-badge.approved {
+  background: rgba(16,185,129,0.15);
+  color: #047857;
+  border: 1px solid rgba(16,185,129,0.4);
+}
+.screenshot-badge.rejected {
+  background: rgba(239,68,68,0.15);
+  color: #b91c1c;
+  border: 1px solid rgba(239,68,68,0.4);
+}
+@keyframes pulse-yellow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(245,158,11,0); }
+}
+.row-has-screenshot { background: rgba(245,158,11,0.04); }
+
+/* ===== Detail Cards (لـ customer modal) ===== */
+.detail-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+}
+.detail-sheet-title h3 { margin: 0 0 4px; font-size: 1.15rem; }
+.detail-sheet-sub { font-size: 0.82rem; color: var(--text-3); }
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.detail-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.detail-label {
+  font-size: 0.72rem;
+  color: var(--text-3);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.detail-label i { margin-left: 4px; color: var(--brand, var(--accent-dark)); }
+.detail-value { font-size: 0.92rem; font-weight: 700; color: var(--text); }
+
+/* ===== Phone pill (لو مش موجود) ===== */
+.phone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(16,185,129,0.1);
+  color: #047857;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  text-decoration: none;
+  font-weight: 700;
+  direction: ltr;
+}
+
+/* ===== 🆕 بادج "نفدت الكمية" v3 ===== */
+.product-badge.sold-out-badge {
+  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(239,68,68,0.45);
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+.product-card.sold-out {
+  position: relative;
+  opacity: 0.92;
+}
+.product-card.sold-out .product-image-wrap img {
+  filter: grayscale(0.35) brightness(0.95);
+}
+.product-card.sold-out .product-actions .btn-primary {
+  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+  color: #fff !important;
+  cursor: not-allowed !important;
+  opacity: 0.85;
+}

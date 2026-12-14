@@ -1,0 +1,74 @@
+# SLIMNESS & BEAUTY TECHNOLOGIES — rebuild the static SEO pages and deploy.
+# Triggers:
+#   • repository_dispatch "seo-build"  ← admin button «تحديث صفحات جوجل» (supabase/functions/trigger-seo-build)
+#   • workflow_dispatch                ← "Run workflow" button on GitHub
+#   • every day at 00:00 UTC           ← picks up price/stock edits automatically
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT   JSON of a service account with "Firebase Hosting Admin" (required)
+#   SUPABASE_URL               optional — only if js/site-config.js does not hold it
+#   SUPABASE_ANON_KEY          optional — same
+#   SUPABASE_SERVICE_ROLE_KEY  optional — lets the workflow report success/failure back to
+#                              the admin panel (settings row id 'seo_build')
+# The Firebase project is the "default" one in .firebaserc.
+name: seo-build
+
+on:
+  repository_dispatch:
+    types: [seo-build]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+
+concurrency:
+  group: seo-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SB_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Report "running" to the admin panel
+        if: env.SUPABASE_URL != '' && env.SB_SERVICE_KEY != ''
+        continue-on-error: true
+        run: |
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/settings" \
+            -H "apikey: $SB_SERVICE_KEY" -H "Authorization: Bearer $SB_SERVICE_KEY" \
+            -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
+            -d "{\"id\":\"seo_build\",\"data\":{\"status\":\"running\",\"requested_at\":\"$(date -u +%FT%TZ)\",\"trigger\":\"${{ github.event_name }}\",\"run_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}}"
+
+      - run: npm ci
+
+      - name: Build SEO pages (npm run build:seo)
+        run: npm run build:seo
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+
+      - name: Report result to the admin panel
+        if: always() && env.SUPABASE_URL != '' && env.SB_SERVICE_KEY != ''
+        continue-on-error: true
+        run: |
+          STATUS=$([ "${{ job.status }}" = "success" ] && echo success || echo failed)
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/settings" \
+            -H "apikey: $SB_SERVICE_KEY" -H "Authorization: Bearer $SB_SERVICE_KEY" \
+            -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
+            -d "{\"id\":\"seo_build\",\"data\":{\"status\":\"$STATUS\",\"finished_at\":\"$(date -u +%FT%TZ)\",\"trigger\":\"${{ github.event_name }}\",\"run_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}}"

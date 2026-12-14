@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم — SLIMNESS & BEAUTY TECHNOLOGIES</title>
+  <meta name="theme-color" content="#12284F">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <script src="js/site-config.js?v=7776bc5a8f"></script>
+  <!-- local-only admin preview (remove with js/admin-preview.js) -->
+  <script src="js/admin-preview.js?v=d3d15b725b" data-page="admin"></script>
+  <link rel="stylesheet" href="css/admin.css?v=e6e6037f34">
+  <link rel="stylesheet" href="css/decorations.css?v=26563b8529">
+  <link rel="stylesheet" href="css/enhancements.css?v=7892430297">
+  <link rel="stylesheet" href="css/new-features.css?v=b5bdf6f427">
+  <link rel="stylesheet" href="css/rody-luxe.css?v=505bdd252e">
+  <!-- html2canvas + jsPDF for invoice download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+<body>
+
+<!-- ============== LOGIN GUARD (Redirect to dedicated login page) ============== -->
+<script>
+  // تحويل فوري لصفحة الدخول لو مفيش جلسة حالية
+  (function() {
+    try {
+      var s = sessionStorage.getItem('rody_auth_v1');
+      if (!s && !window.SBT_ADMIN_PREVIEW) { location.href = 'admin-login.html'; }
+    } catch(e) { location.href = 'admin-login.html'; }
+  })();
+</script>
+
+<!-- صفحة تسجيل الدخول الداخلية (fallback مخفيّة بشكل دائم) -->
+<div id="loginPage" class="login-wrap hidden" style="display:none !important;">
+  <div class="login-card">
+    <form id="loginForm" autocomplete="on">
+      <input type="email" id="loginEmail" value="">
+      <input type="password" id="loginPassword">
+      <div id="loginError" class="hidden"><span id="loginErrorText"></span></div>
+      <button type="submit">دخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============== ADMIN SHELL ============== -->
+<div id="adminShell" class="admin-shell hidden">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-logo"><img src="assets/logo.png" alt="SLIMNESS & BEAUTY TECHNOLOGIES" style="width:100%;height:100%;object-fit:contain;border-radius:12px;background:#fff;padding:4px;"></div>
+      <div class="sidebar-brand-text">
+        <strong>SLIMNESS & BEAUTY TECHNOLOGIES</strong>
+        <span>Admin Panel</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">الرئيسية</div>
+    <div class="sidebar-link active" data-page="dashboard">
+      <i class="fas fa-gauge-high"></i> لوحة المعلومات
+    </div>
+    <div class="sidebar-link" data-page="orders">
+      <i class="fas fa-receipt"></i> الطلبات
+      <span class="badge" id="ordersBadge" style="display:none;">0</span>
+    </div>
+    <div class="sidebar-link returns-link" data-page="returns">
+      <i class="fas fa-rotate-left"></i> طلبات الاسترجاع
+      <span class="badge-num" id="returnsBadge" style="display:none;">0</span>
+    </div>
+    <div class="sidebar-link" data-page="customers">
+      <i class="fas fa-user-group"></i> العملاء والرتب
+    </div>
+
+    <div class="sidebar-section-label">إدارة المتجر</div>
+    <div class="sidebar-link" data-page="products">
+      <i class="fas fa-box"></i> المنتجات
+    </div>
+    <div class="sidebar-link" data-page="categories">
+      <i class="fas fa-th-large"></i> الأقسام
+    </div>
+    <div class="sidebar-link" data-page="coupons">
+      <i class="fas fa-ticket"></i> الكوبونات الذكية
+    </div>
+    <div class="sidebar-link" data-page="testimonials">
+      <i class="fas fa-comments"></i> آراء العملاء
+    </div>
+
+    <div class="sidebar-section-label">شكل الموقع</div>
+    <div class="sidebar-link" data-page="hero">
+      <i class="fas fa-image"></i> القسم الرئيسي (الهيرو)
+    </div>
+    <div class="sidebar-link" data-page="banners">
+      <i class="fas fa-rectangle-ad"></i> البانرات والاقتراحات
+    </div>
+    <div class="sidebar-link" data-page="trust">
+      <i class="fas fa-shield-halved"></i> شريط الثقة
+    </div>
+    <div class="sidebar-link" data-page="why">
+      <i class="fas fa-heart"></i> ليه تختارنا
+    </div>
+    <div class="sidebar-link" data-page="ticker">
+      <i class="fas fa-bullhorn"></i> الإعلان والتيكر
+    </div>
+    <div class="sidebar-link" data-page="cta">
+      <i class="fas fa-bell-concierge"></i> بانر التواصل
+    </div>
+    <div class="sidebar-link" data-page="footer">
+      <i class="fas fa-shoe-prints fa-rotate-180"></i> الفوتر والسوشيال
+    </div>
+    <div class="sidebar-link" data-page="customer-service">
+      <i class="fas fa-circle-info"></i> نافذة خدمة العميل
+    </div>
+
+    <div class="sidebar-section-label">النظام</div>
+    <div class="sidebar-link" data-page="settings">
+      <i class="fas fa-gear"></i> الإعدادات العامة
+    </div>
+    <div class="sidebar-link" data-page="payment">
+      <i class="fas fa-credit-card"></i> إعدادات الدفع
+    </div>
+    <div class="sidebar-link" data-page="email">
+      <i class="fas fa-envelope"></i> إيميلات بريفو (Brevo)
+    </div>
+    <div class="sidebar-link" data-page="invoice">
+      <i class="fas fa-file-invoice"></i> شكل الفاتورة
+    </div>
+    <div class="sidebar-link" data-page="backup">
+      <i class="fas fa-database"></i> نسخ احتياطي
+    </div>
+    <div class="sidebar-link" data-page="account">
+      <i class="fas fa-user-shield"></i> الحساب وكلمة السر
+    </div>
+
+    <div class="sidebar-bottom">
+      <a href="index.html" target="_blank" class="sidebar-link" style="color:var(--brand-dark);">
+        <i class="fas fa-arrow-up-right-from-square"></i> فتح الموقع
+      </a>
+      <div class="sidebar-link" onclick="logout()" style="color:#b91c1c;">
+        <i class="fas fa-right-from-bracket"></i> تسجيل الخروج
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <h1 id="pageTitle">لوحة المعلومات</h1>
+      <div class="topbar-actions">
+        <a href="index.html" target="_blank" class="btn btn-ghost btn-sm">
+          <i class="fas fa-eye"></i> <span class="d-none-mobile">عرض الموقع</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ========== DASHBOARD ========== -->
+      <div class="pane active" data-pane="dashboard">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="chart-card">
+          <h3><i class="fas fa-chart-column" style="color:var(--brand-dark);"></i> مبيعات آخر 7 أيام</h3>
+          <div class="bar-chart" id="salesBars"></div>
+          <div class="bar-chart-labels" id="salesBarsLabels"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-triangle-exclamation" style="color:#f59e0b;"></i> منتجات بمخزون منخفض</h2></div>
+          <div id="lowStockList"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-clock-rotate-left"></i> آخر الطلبات</h2>
+            <button class="btn btn-ghost btn-sm" onclick="goPage('orders')">عرض الكل <i class="fas fa-arrow-left"></i></button>
+          </div>
+          <div id="recentOrders"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-bolt"></i> أسرع الإجراءات</h2></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+            <button class="btn btn-primary" onclick="openProductModal()"><i class="fas fa-plus"></i> إضافة منتج جديد</button>
+            <button class="btn btn-ghost" onclick="openBulkAdd()"><i class="fas fa-layer-group"></i> إضافة دفعة منتجات</button>
+            <button class="btn btn-ghost" onclick="goPage('coupons')"><i class="fas fa-ticket"></i> إدارة الكوبونات</button>
+            <button class="btn btn-ghost" onclick="goPage('orders')"><i class="fas fa-receipt"></i> الطلبات</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== ORDERS ========== -->
+      <div class="pane" data-pane="orders">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-receipt"></i> كل الطلبات</h2>
+            <button class="btn btn-ghost btn-sm" onclick="exportOrdersExcel()"><i class="fas fa-file-excel"></i> تصدير CSV</button>
+          </div>
+          <div class="toolbar">
+            <input class="search-input" id="ordersSearch" placeholder="بحث برقم الطلب، الاسم، الموبايل، أو منتج...">
+            <select id="ordersFilterStatus" class="form-select" style="width:auto;min-width:160px;">
+              <option value="">كل الحالات</option>
+              <option value="pending">قيد المراجعة</option>
+              <option value="processing">جاري التجهيز</option>
+              <option value="shipped">تم الشحن</option>
+              <option value="delivered">تم التسليم</option>
+              <option value="returned">تم الاسترجاع</option>
+              <option value="cancelled">ملغي</option>
+            </select>
+          </div>
+          <div id="ordersList"></div>
+        </div>
+      </div>
+
+      <!-- ========== RETURNS ========== -->
+      <div class="pane" data-pane="returns">
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-rotate-left" style="color:#f59e0b;"></i> طلبات الاسترجاع</h2></div>
+          <p class="card-sub">العملاء بيقدموا طلبات استرجاع من صفحة "تتبع طلبك". هنا تقدر توافق / ترفض / تكمل الاسترجاع.</p>
+          <div id="returnsList"></div>
+        </div>
+      </div>
+
+      <!-- ========== CUSTOMERS (العملاء والرتب) ========== -->
+      <div class="pane" data-pane="customers">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-user-group" style="color:var(--accent-dark, #0A7480);"></i> العملاء ورتب الولاء</h2>
+            <button class="btn btn-ghost btn-sm" onclick="exportCustomersCSV()"><i class="fas fa-file-excel"></i> تصدير CSV</button>
+          </div>
+          <p class="card-sub">
+            النظام بيتعرّف على العميل تلقائيّاً من تشابه بيانات الأوردر (إيميل / تليفون / اسم + عنوان) ويديها رتبة:
+            <strong>عميل جديد</strong> → <strong style="color:#047857;">عميل موثّق</strong> → <strong style="color:#b8860b;">VIP ذهبي</strong> → <strong style="color:#7c3aed;">VIP بلاتينيوم</strong>.
+          </p>
+          <div id="customersTierStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px;"></div>
+          <div class="toolbar" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
+            <input class="search-input" id="customersSearch" placeholder="بحث بالاسم، التليفون، أو الإيميل..." style="flex:1;min-width:240px;">
+            <select id="customersFilterTier" class="form-select" style="width:auto;min-width:160px;">
+              <option value="">كل الرتب</option>
+              <option value="platinum">👑 VIP بلاتينيوم</option>
+              <option value="gold">⭐ VIP ذهبي</option>
+              <option value="verified">✅ عميل موثّق</option>
+              <option value="new"> عميل جديد</option>
+            </select>
+          </div>
+          <div id="customersList"></div>
+        </div>
+      </div>
+
+      <!-- ========== PRODUCTS ========== -->
+      <div class="pane" data-pane="products">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-box"></i> إدارة المنتجات</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-ghost" onclick="openBulkAdd()"><i class="fas fa-layer-group"></i> إضافة دفعة</button>
+              <button class="btn btn-primary" onclick="openProductModal()"><i class="fas fa-plus"></i> منتج جديد</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input class="search-input" id="productsSearch" placeholder="ابحث عن منتج...">
+          </div>
+          <div id="productsList"></div>
+        </div>
+      </div>
+
+      <!-- ========== CATEGORIES ========== -->
+      <div class="pane" data-pane="categories">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-th-large"></i> الأقسام</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-ghost" onclick="addCategoryRow()"><i class="fas fa-plus"></i> قسم جديد</button>
+              <button class="btn btn-primary" onclick="saveCategoriesAll()"><i class="fas fa-save"></i> حفظ الأقسام</button>
+            </div>
+          </div>
+          <p class="card-sub">عدّل اسم وأيقونة كل قسم. الأيقونات من Font Awesome (مثلاً: fa-weight-scale, fa-spa...)</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <strong style="align-self:center;color:var(--text-2);font-size:0.86rem;">قوالب جاهز:</strong>
+            <button class="btn btn-ghost btn-sm" onclick="loadCatsPreset('slimming')"><i class="fas fa-weight-scale"></i> تخسيس وتجميل</button>
+            <button class="btn btn-ghost btn-sm" onclick="loadCatsPreset('clinic')"><i class="fas fa-hand-holding-medical"></i> عيادة علاج طبيعي</button>
+            <button class="btn btn-ghost btn-sm" onclick="loadCatsPreset('beauty')"><i class="fas fa-spa"></i> مركز تجميل</button>
+            <button class="btn btn-ghost btn-sm" onclick="loadCatsPreset('parts')"><i class="fas fa-boxes-stacked"></i> مستلزمات وقطع غيار</button>
+          </div>
+          <div id="categoriesEditor" class="repeater"></div>
+        </div>
+      </div>
+
+      <!-- ========== COUPONS ========== -->
+      <div class="pane" data-pane="coupons">
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-ticket"></i> الكوبونات الذكية</h2></div>
+          <div class="coupon-hint">
+            <i class="fas fa-circle-info"></i>
+            الكوبونات بتتولّد <strong>تلقائياً</strong> بأكواد عشوائية صعب تتخمّن، وكل كوبون <strong>يستخدم مرة واحدة</strong> افتراضياً (أو حدد عدد المرات). مفيش حاجة محتاجة تتسجّل يدوي 
+          </div>
+          <h3 style="margin:14px 0 10px;font-size:1rem;font-weight:900;"><i class="fas fa-wand-magic-sparkles"></i> توليد كوبون جديد</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">بادئة (اختياري)</label>
+              <input type="text" id="couponPrefix" class="form-input" placeholder="VIP" style="text-transform:uppercase;direction:ltr;text-align:left;">
+            </div>
+            <div class="form-group">
+              <label class="form-label">النوع</label>
+              <select id="couponType" class="form-select">
+                <option value="percent">نسبة %</option>
+                <option value="fixed">مبلغ ثابت</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">القيمة</label>
+              <input type="number" id="couponValue" class="form-input" min="1" value="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label">حد أدنى للطلب</label>
+              <input type="number" id="couponMinTotal" class="form-input" min="0" value="0" placeholder="0 = بدون حد">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:0.9rem;">
+              <input type="checkbox" id="couponSingleUse" checked> استخدام مرة واحدة فقط
+            </label>
+            <div id="couponMaxUsesWrap" style="display:none;">
+              <input type="number" id="couponMaxUses" class="form-input" min="1" value="1" placeholder="عدد الاستخدامات" style="max-width:160px;">
+            </div>
+            <input type="date" id="couponExpiresAt" class="form-input" style="max-width:200px;" title="تاريخ الانتهاء (اختياري)">
+          </div>
+          <button class="btn btn-primary" onclick="createSmartCoupon()"><i class="fas fa-plus"></i> إنشاء كوبون</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-list"></i> كل الكوبونات</h2></div>
+          <div id="couponsList"></div>
+        </div>
+      </div>
+
+      <!-- ========== TESTIMONIALS ========== -->
+      <div class="pane" data-pane="testimonials">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-comments"></i> آراء العملاء</h2>
+            <button class="btn btn-primary" onclick="openTestiModal()"><i class="fas fa-plus"></i> رأي جديد</button>
+          </div>
+          <div id="testiList"></div>
+        </div>
+      </div>
+
+      <!-- ========== HERO (read-only: js/site-config.js) ========== -->
+      <div class="pane" data-pane="hero">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-image"></i> القسم الرئيسي (الهيرو)</h2>
+          </div>
+          <div class="sbt-config-note" style="padding:12px 14px;border-radius:12px;background:#E3F4F6;border:1px solid rgba(15,155,168,.3);color:#0F1D33;font-size:0.9rem;line-height:1.8;margin-bottom:16px;">
+            <i class="fas fa-lock" style="color:#0A7480;"></i>
+            محتوى الهيرو (الاسم، صورة العميل، الشعار، زر الدعوة) ثابت في ملف <code dir="ltr">js/site-config.js</code> تحت <code dir="ltr">hero</code>، ومش بيتغير من لوحة التحكم ولا من قاعدة البيانات. الخانات تحت للعرض بس.
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="hero_ro_word_1">الكلمة الأولى</label>
+              <input type="text" id="hero_ro_word_1" class="form-input" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="hero_ro_word_2">الكلمة الثانية</label>
+              <input type="text" id="hero_ro_word_2" class="form-input" readonly>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero_ro_tagline">الشعار</label>
+            <input type="text" id="hero_ro_tagline" class="form-input" readonly>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="hero_ro_cta_text">نص الزر</label>
+              <input type="text" id="hero_ro_cta_text" class="form-input" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="hero_ro_cta_href">رابط الزر</label>
+              <input type="text" id="hero_ro_cta_href" class="form-input" readonly dir="ltr">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero_ro_image">صورة العميل</label>
+            <input type="text" id="hero_ro_image" class="form-input" readonly dir="ltr">
+            <div id="hero_ro_preview" style="margin-top:10px;display:flex;justify-content:center;background:#12284F;border-radius:16px;padding:12px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== BANNERS / COLLECTIONS ========== -->
+      <div class="pane" data-pane="banners">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-rectangle-ad"></i> البانرات والاقتراحات (Collections)</h2>
+            <button class="btn btn-primary" onclick="saveCollections()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">بانرات بصرية كبيرة تظهر في الصفحة الرئيسية للترويج لمجموعات معينة.</p>
+          <div id="collectionsEditor"></div>
+          <button class="btn btn-ghost" onclick="addCollectionRow()" style="margin-top:10px;"><i class="fas fa-plus"></i> بانر جديد</button>
+        </div>
+      </div>
+
+      <!-- ========== TRUST ========== -->
+      <div class="pane" data-pane="trust">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-shield-halved"></i> شريط الثقة (Trust Band)</h2>
+            <button class="btn btn-primary" onclick="saveTrust()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">العناصر اللي بتظهر تحت الهيرو لطمأنة العميل (شحن سريع، دفع آمن... إلخ)</p>
+          <div id="trustEditor" class="repeater"></div>
+          <button class="btn btn-ghost" onclick="addTrustRow()" style="margin-top:10px;"><i class="fas fa-plus"></i> عنصر جديد</button>
+        </div>
+      </div>
+
+      <!-- ========== WHY ========== -->
+      <div class="pane" data-pane="why">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-heart"></i> قسم "ليه SLIMNESS & BEAUTY TECHNOLOGIES"</h2>
+            <button class="btn btn-primary" onclick="saveWhy()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">جملة فوق العنوان</label>
+            <input type="text" id="why_eyebrow" class="form-input">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الجزء الأول من العنوان</label>
+              <input type="text" id="why_title_part1" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الجزء الثاني (متدرّج)</label>
+              <input type="text" id="why_title_part2" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الفقرة التعريفية</label>
+            <textarea id="why_subtitle" class="form-textarea"></textarea>
+          </div>
+          <h3 style="margin:18px 0 10px;font-size:1rem;font-weight:900;">البطاقات</h3>
+          <div id="whyEditor"></div>
+          <button class="btn btn-ghost" onclick="addWhyRow()" style="margin-top:10px;"><i class="fas fa-plus"></i> بطاقة جديدة</button>
+        </div>
+      </div>
+
+      <!-- ========== TICKER ========== -->
+      <div class="pane" data-pane="ticker">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-bullhorn"></i> الإعلان والتيكر</h2>
+            <button class="btn btn-primary" onclick="saveTicker()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <h3 style="margin:6px 0 10px;font-size:1rem;font-weight:900;">شريط الإعلان</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">تفعيل الإعلان</label>
+              <select id="ann_enabled" class="form-select"><option value="true">نعم</option><option value="false">لا</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">الأيقونة</label>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" class="cat-icon-picker-btn" id="ann_icon_btn" onclick="openAnnIconPicker()" title="اختر أيقونة">
+                  <i class="fas fa-truck-fast"></i>
+                </button>
+                <input type="hidden" id="ann_icon" value="fa-truck-fast">
+                <span style="color:var(--text-2);font-size:0.88rem;">اضغط على الأيقونة لتغييرها</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">نص الإعلان</label>
+            <input type="text" id="ann_text" class="form-input">
+          </div>
+
+          <h3 style="margin:18px 0 10px;font-size:1rem;font-weight:900;">شريط التيكر (المتحرّك)</h3>
+          <div class="form-group">
+            <label class="form-label">تفعيل التيكر</label>
+            <select id="ticker_enabled" class="form-select"><option value="true">نعم</option><option value="false">لا</option></select>
+          </div>
+          <div id="tickerItemsEditor" class="repeater"></div>
+          <button class="btn btn-ghost" onclick="addTickerRow()" style="margin-top:10px;"><i class="fas fa-plus"></i> عنصر جديد</button>
+        </div>
+      </div>
+
+      <!-- ========== CTA ========== -->
+      <div class="pane" data-pane="cta">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-bell-concierge"></i> بانر التواصل</h2>
+            <button class="btn btn-primary" onclick="saveCta()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">تفعيل البانر</label>
+            <select id="cta_enabled" class="form-select"><option value="true">نعم</option><option value="false">لا</option></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الجزء الأول من العنوان</label>
+              <input type="text" id="cta_title_part1" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الجزء الثاني (متدرّج)</label>
+              <input type="text" id="cta_title_part2" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">النص</label>
+            <textarea id="cta_text" class="form-textarea"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">نص الزر</label>
+            <input type="text" id="cta_button_text" class="form-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== FOOTER ========== -->
+      <div class="pane" data-pane="footer">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-shoe-prints fa-rotate-180"></i> الفوتر والسوشيال</h2>
+            <button class="btn btn-primary" onclick="saveFooter()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">نص الفوتر التعريفي</label>
+            <textarea id="footer_tagline" class="form-textarea"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رابط Instagram</label>
+              <input type="url" id="footer_insta" class="form-input" placeholder="https://instagram.com/...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">رابط Facebook</label>
+              <input type="url" id="footer_fb" class="form-input" placeholder="https://facebook.com/...">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">رابط TikTok</label>
+            <input type="url" id="footer_tiktok" class="form-input" placeholder="https://tiktok.com/@...">
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== CUSTOMER SERVICE MODAL CONTENT ========== -->
+      <div class="pane" data-pane="customer-service">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-circle-info"></i> نافذة خدمة العميل</h2>
+            <button class="btn btn-primary" onclick="saveCustomerService()"><i class="fas fa-save"></i> حفظ المحتوى</button>
+          </div>
+          <p class="card-sub">عدّل النصوص التي تظهر للعميل داخل النافذة المنبثقة في روابط «سياسة الاسترجاع» و«الشحن والتوصيل» و«الأسئلة الشائعة» بالفوتر.</p>
+
+          <div class="settings-group customer-service-admin-card">
+            <div class="settings-group-title"><i class="fas fa-window-maximize"></i> عنوان النافذة</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">العنوان</label>
+                <input type="text" id="customer_service_title" class="form-input" placeholder="خدمة العميل">
+              </div>
+              <div class="form-group">
+                <label class="form-label">الوصف المختصر</label>
+                <input type="text" id="customer_service_intro" class="form-input" placeholder="كل المعلومات اللي محتاج تعرفها...">
+              </div>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight:800;"><i class="fas fa-eye"></i> إظهار النافذة</div>
+                <div style="color:var(--text-2);font-size:0.85rem;">عند الإيقاف، تظل روابط الخدمة مخفية من الموقع.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="customer_service_enabled" checked><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-group customer-service-admin-card">
+            <div class="settings-group-title"><i class="fas fa-rotate-left"></i> سياسة الاسترجاع</div>
+            <div class="form-group">
+              <label class="form-label">عنوان القسم</label>
+              <input type="text" id="customer_service_return_title" class="form-input" placeholder="سياسة الاسترجاع">
+            </div>
+            <div class="form-group">
+              <label class="form-label">النص</label>
+              <textarea id="customer_service_return_body" class="form-textarea customer-service-textarea" placeholder="اكتب كل سطر في سطر مستقل..."></textarea>
+              <small class="form-hint">يمكنك كتابة كل نقطة في سطر مستقل لتظهر مرتبة داخل النافذة.</small>
+            </div>
+          </div>
+
+          <div class="settings-group customer-service-admin-card">
+            <div class="settings-group-title"><i class="fas fa-truck-fast"></i> الشحن والتوصيل</div>
+            <div class="form-group">
+              <label class="form-label">عنوان القسم</label>
+              <input type="text" id="customer_service_shipping_title" class="form-input" placeholder="الشحن والتوصيل">
+            </div>
+            <div class="form-group">
+              <label class="form-label">النص</label>
+              <textarea id="customer_service_shipping_body" class="form-textarea customer-service-textarea" placeholder="اكتب تفاصيل الشحن والتوصيل..."></textarea>
+              <small class="form-hint">اكتب المدة والتكلفة والمناطق التي تغطيها خدمة التوصيل.</small>
+            </div>
+          </div>
+
+          <div class="settings-group customer-service-admin-card">
+            <div class="settings-group-title"><i class="fas fa-circle-question"></i> الأسئلة الشائعة</div>
+            <div id="customerServiceFaqEditor" class="customer-service-faq-editor"></div>
+            <button type="button" class="btn btn-ghost" onclick="addCustomerServiceFaq()" style="margin-top:10px;"><i class="fas fa-plus"></i> إضافة سؤال</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== SETTINGS (BRAND/SHOP) ========== -->
+      <div class="pane" data-pane="settings">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-gear"></i> الإعدادات العامة</h2>
+            <button class="btn btn-primary" onclick="saveBrand()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <h3 style="margin:0 0 10px;font-size:1rem;font-weight:900;">البراند</h3>
+          <div class="sbt-config-note" style="padding:12px 14px;border-radius:12px;background:#E3F4F6;border:1px solid rgba(15,155,168,.3);color:#0F1D33;font-size:0.88rem;line-height:1.8;margin-bottom:14px;">
+            <i class="fas fa-lock" style="color:#0A7480;"></i>
+            الاسم، الشعار، اللوجو، الواتساب والإيميل ثابتين في ملف <code dir="ltr">js/site-config.js</code> — عشان كده الخانات دي للعرض بس. عدّلهم من الملف ده.
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الاسم بالعربي</label>
+              <input type="text" id="brand_name_ar" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الاسم بالإنجليزي</label>
+              <input type="text" id="brand_name_en" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">شعار/Tagline قصير</label>
+            <input type="text" id="brand_tagline" class="form-input" placeholder="">
+          </div>
+          <div class="form-group">
+            <label class="form-label">شعار البراند (Logo)</label>
+            <div class="image-pick-wrap">
+              <div class="image-preview" id="prev_brand_logo"><i class="fas fa-bag-shopping"></i></div>
+              <div class="image-pick-actions">
+                <input type="text" id="brand_logo" class="form-input" placeholder="رابط الشعار">
+                <input type="file" accept="image/*" data-target="brand_logo" style="font-size:0.84rem;">
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رقم الواتساب (مع كود الدولة بدون +)</label>
+              <input type="tel" id="brand_whatsapp" class="form-input" placeholder="201000000000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الإيميل</label>
+              <input type="email" id="brand_email" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الموقع / البلد</label>
+            <input type="text" id="brand_location" class="form-input">
+          </div>
+
+          <h3 style="margin:22px 0 10px;font-size:1rem;font-weight:900;">إعدادات المتجر</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">قيمة الشحن (افتراضية)</label>
+              <input type="number" id="shop_shipping_cost" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">شحن مجاني للطلبات أكبر من</label>
+              <input type="number" id="shop_free_over" class="form-input">
+            </div>
+          </div>
+
+          <!-- 🚚 أسعار الشحن حسب المحافظة -->
+          <h3 style="margin:22px 0 10px;font-size:1rem;font-weight:900;"><i class="fas fa-truck-fast" style="color:var(--accent-dark, #0A7480);"></i> أسعار الشحن حسب المحافظة</h3>
+          <p class="card-sub" style="margin-top:-2px;margin-bottom:12px;">حدد سعر شحن لكل محافظة. لما العميل يختار المحافظة في الـ Checkout، الشحن هيتحسب تلقائياً. القيمة الافتراضية بتُستخدم لو المحافظة مش موجودة في القائمة.</p>
+          <div id="shippingRatesEditor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:14px;"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رمز العملة</label>
+              <input type="text" id="shop_currency" class="form-input" placeholder="ج.م">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Locale</label>
+              <input type="text" id="shop_locale" class="form-input" placeholder="ar-EG">
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:800;"><i class="fas fa-store"></i> المتجر مفتوح</div>
+              <div style="color:var(--text-2);font-size:0.85rem;">لو قفلتيه، العملاء مش هيقدروا يطلبوا</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shop_open" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- 🔄 إعدادات الاسترجاع -->
+          <h3 style="margin:22px 0 10px;font-size:1rem;font-weight:900;"><i class="fas fa-rotate-left" style="color:var(--text, #0F1D33);"></i> إعدادات الاسترجاع</h3>
+          <p class="card-sub" style="margin-top:-2px;margin-bottom:12px;">حدد مدة قبول طلبات الاسترجاع من تاريخ التسليم — أو اقفل الاسترجاع تماماً.</p>
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-calendar-day"></i> مدة الاسترجاع المسموحة</label>
+            <select id="shop_return_window_days" class="form-input">
+              <option value="7">7 أيام من تاريخ التسليم</option>
+              <option value="14">14 يوم من تاريخ التسليم</option>
+              <option value="0">🚫 قفل الاسترجاع تماماً (مش متاح للعميلات)</option>
+            </select>
+            <small style="font-size:0.82rem;color:var(--text-3);display:block;margin-top:6px;">العميل تقدر تطلب استرجاع من صفحة "تتبع طلبك" خلال المدة دي بس. بعدها مش هتقدر تقدم طلب.</small>
+          </div>
+
+          <!-- 🔎 صفحات جوجل (SEO) -->
+          <h3 style="margin:22px 0 10px;font-size:1rem;font-weight:900;"><i class="fas fa-magnifying-glass" style="color:var(--text, #0F1D33);"></i> صفحات جوجل</h3>
+          <p class="card-sub" style="margin-top:-2px;margin-bottom:12px;">بعد ما تضيف أو تعدّل منتجات، دوس هنا عشان صفحات المنتجات والأقسام اللي جوجل بيقراها تتحدث (بتتحدث لوحدها كمان مرة كل يوم).</p>
+          <div class="seo-build-box" id="seoBuildBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--bg,#fafafa);">
+            <button type="button" class="btn btn-primary" id="seoBuildBtn" disabled>
+              <i class="fas fa-rotate"></i> تحديث صفحات جوجل
+            </button>
+            <div style="flex:1;min-width:200px;font-size:0.88rem;line-height:1.7;">
+              <div>آخر تحديث: <strong id="seoBuildLast">—</strong></div>
+              <div>الحالة: <strong id="seoBuildStatus">—</strong></div>
+              <small id="seoBuildNote" style="color:var(--text-3,#6b7280);display:block;"></small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== PAYMENT ========== -->
+      <div class="pane" data-pane="payment">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-credit-card"></i> إعدادات الدفع</h2>
+            <button class="btn btn-primary" onclick="savePayment()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">ضيف أرقام فودافون كاش وبيانات إنستاباي اللي العميل هتحوّل عليها.</p>
+
+          <!-- 💳 طرق الدفع المفعّلة -->
+          <h3 style="margin:6px 0 12px;font-size:1rem;font-weight:900;color:var(--brand-dark);"><i class="fas fa-toggle-on"></i> طرق الدفع المفعّلة للعميل</h3>
+          <p style="margin:0 0 14px;font-size:0.86rem;color:var(--text-2);">حدّد إيه طرق الدفع اللي هتظهر للعميل في صفحة الـ Checkout. لو عطّلت طريقة هتختفي من المتجر تلقائياً.</p>
+
+          <!-- ✅ تفعيل/تعطيل الدفع الكامل أونلاين -->
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:800;"><i class="fas fa-credit-card" style="color:#10b981;"></i> الدفع الكامل أونلاين</div>
+              <div style="color:var(--text-2);font-size:0.85rem;">العميل بتحوّل كامل المبلغ على فودافون كاش / إنستاباي وترفع صورة التحويل</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shop_enable_online_full" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- ✅ تفعيل/تعطيل الدفع عند الاستلام -->
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:800;"><i class="fas fa-truck" style="color:var(--accent-dark, #0A7480);"></i> الدفع عند الاستلام (كاش)</div>
+              <div style="color:var(--text-2);font-size:0.85rem;">العميل بتدفع كاش للمندوب لما يوصلها الطلب — مفيش تحويل قبل الشحن</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shop_enable_cod" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- ✅ تفعيل/تعطيل الديبوزت -->
+          <div class="toggle-row" style="margin-bottom:22px;">
+            <div>
+              <div style="font-weight:800;"><i class="fas fa-piggy-bank" style="color:var(--text, #0F1D33);"></i> ديبوزت + دفع عند الاستلام</div>
+              <div style="color:var(--text-2);font-size:0.85rem;">خيار جزء ديبوزت أونلاين + الباقي كاش عند الاستلام</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shop_enable_deposit" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border-2);margin:14px 0 20px;">
+
+          <h3 style="margin:6px 0 10px;font-size:1rem;font-weight:900;">📱 أرقام فودافون كاش</h3>
+          <div id="vodaNumsEditor"></div>
+          <button class="btn btn-ghost btn-sm" onclick="addVodaRow('')" style="margin-top:8px;">
+            <i class="fas fa-plus"></i> إضافة رقم تاني
+          </button>
+
+          <h3 style="margin:22px 0 10px;font-size:1rem;font-weight:900;">⚡ إنستاباي InstaPay</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">InstaPay Handle</label>
+              <input type="text" id="shop_instapay_handle" class="form-input" placeholder="yourname@instapay" style="direction:ltr;text-align:left;">
+            </div>
+            <div class="form-group">
+              <label class="form-label">رابط InstaPay (اختياري)</label>
+              <input type="url" id="shop_instapay_link" class="form-input" placeholder="https://ipn.eg/S/..." style="direction:ltr;text-align:left;">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== BACKUP ========== -->
+      <div class="pane" data-pane="backup">
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-database"></i> النسخ الاحتياطي</h2></div>
+          <p class="card-sub">احفظ نسخة كاملة من بيانات المتجر (منتجات، أقسام، إعدادات، آراء، كوبونات، طلبات) في ملف JSON. تقدر ترجعها وقت ما تحب.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;">
+            <button class="btn btn-primary" onclick="exportBackup()">
+              <i class="fas fa-download"></i> تنزيل نسخة احتياطية
+            </button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              <i class="fas fa-upload"></i> استرجاع من ملف
+              <input type="file" accept="application/json" onchange="importBackup(event)" style="display:none;">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== EMAIL (Brevo) ========== -->
+      <div class="pane" data-pane="email">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-envelope" style="color:var(--bambi-strong);"></i> إيميلات بريفو (Brevo)</h2>
+            <button class="btn btn-primary" onclick="saveEmailSettings()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">الإيميلات بتتبعت للعميلات عبر بريفو (Brevo) عند تأكيد الطلب، التجهيز، الشحن، التسليم، الإلغاء، تأكيد الدفع، والاسترجاع. ادخل بيانات Brevo API علشان تشتغل.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Brevo API Key <span style="color:#ef4444;">*</span></label>
+              <input type="text" id="em_api_key" class="form-input" placeholder="xkeysib-xxxxxxxxxx..." style="direction:ltr;text-align:left;">
+              <small style="font-size:0.78rem;color:var(--text-3);"><a href="https://app.brevo.com/settings/keys/api" target="_blank" style="color:var(--bambi-strong);">رابط للحصول علي API Key من Brevo</a></small>
+            </div>
+            <div class="form-group">
+              <label class="form-label">إيميل المرسل (Verified Sender) <span style="color:#ef4444;">*</span></label>
+              <input type="email" id="em_sender_email" class="form-input" placeholder="[STORE_EMAIL]" style="direction:ltr;text-align:left;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">اسم المرسل</label>
+            <input type="text" id="em_sender_name" class="form-input" placeholder="SLIMNESS & BEAUTY TECHNOLOGIES">
+          </div>
+
+          <h3 style="margin:18px 0 10px;font-size:1rem;font-weight:900;color:var(--bambi-deep);"><i class="fas fa-bell"></i> إشعارات تلقائية</h3>
+          <p style="color:var(--text-2);font-size:0.86rem;margin-bottom:10px;">اختر الإيميلات اللي عايزاها تتبعت تلقائياً للعميلات:</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <label class="toggle-row"><span><i class="fas fa-bag-shopping"></i> تأكيد الطلب</span><label class="switch"><input type="checkbox" id="em_notify_order_confirm" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-box"></i> جاري التجهيز</span><label class="switch"><input type="checkbox" id="em_notify_processing" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-truck-fast"></i> تم الشحن</span><label class="switch"><input type="checkbox" id="em_notify_shipped" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-circle-check"></i> تم التسليم</span><label class="switch"><input type="checkbox" id="em_notify_delivered" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-circle-xmark"></i> تم الإلغاء</span><label class="switch"><input type="checkbox" id="em_notify_cancelled"><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-money-bill-wave"></i> تأكيد الدفع / الديبوزت</span><label class="switch"><input type="checkbox" id="em_notify_paid" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-rotate-left"></i> قبول استرجاع</span><label class="switch"><input type="checkbox" id="em_notify_return_approved" checked><span class="slider"></span></label></label>
+            <label class="toggle-row"><span><i class="fas fa-ban"></i> رفض استرجاع</span><label class="switch"><input type="checkbox" id="em_notify_return_rejected" checked><span class="slider"></span></label></label>
+          </div>
+
+          <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="email" id="em_test_to" class="form-input" placeholder="إيميل للتجربة" style="max-width:280px;direction:ltr;text-align:left;">
+            <button class="btn btn-secondary" onclick="sendTestEmail()"><i class="fas fa-paper-plane"></i> إرسال اختبار</button>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="email" id="em_owner_email" class="form-input" placeholder="إيميل المالك لاستقبال التنبيهات" style="max-width:280px;direction:ltr;text-align:left;">
+            <button class="btn btn-primary" onclick="sendOwnerTestEmail()"><i class="fas fa-user-shield"></i> إرسال رسالة المالك</button>
+          </div>
+          <small style="display:block;margin-top:6px;color:var(--text-3);font-size:0.78rem;">احفظ إعدادات البريد أولًا، ثم استخدم الزر لإرسال رسالة اختبار خاصة بالمالك.</small>
+        </div>
+      </div>
+
+      <!-- ========== INVOICE TEMPLATE ========== -->
+      <div class="pane" data-pane="invoice">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-file-invoice" style="color:var(--bambi-strong);"></i> شكل الفاتورة</h2>
+            <button class="btn btn-primary" onclick="saveInvoiceTemplate()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">اختر شكل الفاتورة اللي عاجبك. الفاتورة بتطلع على صفحة واحدة وبتنزل PDF / PNG / تطبع.</p>
+          <div id="invoiceTemplatePicker" class="invoice-template-pick"></div>
+        </div>
+      </div>
+
+      <!-- ========== ACCOUNT ========== -->
+      <div class="pane" data-pane="account">
+        <div class="card">
+          <div class="card-head"><h2><i class="fas fa-user-shield"></i> الحساب وكلمة السر</h2></div>
+          <p class="card-sub">غيّر بيانات الدخول دلوقتي علشان أمان لوحة التحكم. ادخل بنفس الإيميل وكلمة السر الحالية. بعد الحفظ الكلمة ما بقتش ظاهرة لأي زائر.</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الإيميل الجديد</label>
+              <input type="email" id="acc_email" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">كلمة السر الجديدة</label>
+              <input type="password" id="acc_password" class="form-input">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="changeCredentials()"><i class="fas fa-save"></i> حفظ التغييرات</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Product Modal -->
+<div class="modal-overlay" id="productModal" onclick="if(event.target===this)closeModal('productModal')">
+  <div class="modal modal-wide">
+    <button class="modal-close" onclick="closeModal('productModal')"><i class="fas fa-xmark"></i></button>
+    <h3 id="productModalTitle"><i class="fas fa-box"></i> منتج جديد</h3>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" data-tab="basic"><i class="fas fa-circle-info"></i> الأساسية</button>
+      <button class="tab-btn" data-tab="images"><i class="fas fa-images"></i> الصور</button>
+      <button class="tab-btn" data-tab="variants"><i class="fas fa-palette"></i> الألوان</button>
+      <button class="tab-btn" data-tab="stock"><i class="fas fa-warehouse"></i> المخزون</button>
+      <button class="tab-btn" data-tab="extra"><i class="fas fa-tag"></i> إضافي</button>
+    </div>
+
+    <input type="hidden" id="p_id">
+
+    <div class="product-modal-grid">
+      <div class="product-modal-form-col">
+
+        <div class="tab-content tab-basic">
+          <div class="section-card">
+            <div class="section-card-title"><i class="fas fa-circle-info"></i> البيانات الأساسية</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">اسم المنتج <span style="color:#ef4444;">*</span></label>
+                <input type="text" id="p_name" class="form-input">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="p_slug">رابط صفحة المنتج (slug)</label>
+                <input type="text" id="p_slug" class="form-input" dir="auto" placeholder="بيتكتب تلقائياً من الاسم" autocomplete="off" spellcheck="false">
+                <small style="color:var(--text-3);font-size:0.78rem;">الصفحة هتبقى على <span dir="ltr">/p/<b id="p_slug_preview">…</b>/</span> — ينفع عربي أو إنجليزي، ومتغيّروش بعد ما جوجل يأرشف الصفحة.</small>
+              </div>
+              <div class="form-group">
+                <label class="form-label">القسم</label>
+                <select id="p_category" class="form-select"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">الوصف</label>
+              <textarea id="p_description" class="form-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-title"><i class="fas fa-tag"></i> الأسعار والخصومات</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">السعر <span style="color:#ef4444;">*</span></label>
+                <input type="number" id="p_price" class="form-input" min="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label">نسبة الخصم %</label>
+                <input type="number" id="p_discount" class="form-input" min="0" max="99" value="0">
+              </div>
+            </div>
+            <div id="pricePreview" class="hidden" style="background:rgba(248,113,113,0.06);padding:12px 14px;border-radius:12px;margin-top:4px;border:1px dashed #f87171;">
+              <div style="font-size:0.85rem;color:var(--text-2);margin-bottom:4px;">السعر بعد الخصم</div>
+              <div id="priceFinalPreview" style="font-size:1.25rem;font-weight:900;color:#b91c1c;"></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-title"><i class="fas fa-star"></i> التقييم والشارات</div>
+            <div style="background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.08),rgba(var(--brand-rgb, 18,40,79), 0.05));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.35);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.82rem;color:var(--navy-dark, #0B1A36);line-height:1.7;">
+              <i class="fas fa-lightbulb"></i> <strong>إزاي تستخدم عدد التقييمات؟</strong><br>
+              • <strong>وضع بداية مزيفة (Seeding):</strong> حط رقم أولي (مثلاً 200) + متوسط عالي (مثلاً 4.8) — ولمّا  عميل حقيقية تقيّم بعد الشراء، العدد والمتوسط يزيدوا <strong>تلقائيّاً</strong>.<br>
+              • <strong>وضع حقيقي بالكامل:</strong> سيب العدد 0 والتقييم 0 — والعداد هيبدأ يزيد لمّا عملاءك يبدأوا يقيّموا.
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">التقييم (1-5)</label>
+                <input type="number" id="p_rating" class="form-input" step="0.1" min="0" max="5" placeholder="مثال: 4.8 أو 0 للبداية من الصفر">
+              </div>
+              <div class="form-group">
+                <label class="form-label">عدد التقييمات (الرقم الأولي)</label>
+                <input type="number" id="p_reviews" class="form-input" placeholder="مثال: 200 أو 0 للبداية من الصفر">
+              </div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">
+              <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;color:#059669;"><input type="checkbox" id="p_new">  جديد <small style="color:#777;font-weight:600;">(أخضر)</small></label>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;color:#b91c1c;"><input type="checkbox" id="p_hot"> 🔥 رائج <small style="color:#777;font-weight:600;">(أحمر)</small></label>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;color:#b45309;"><input type="checkbox" id="p_bestseller"> 👑 الأفضل <small style="color:#777;font-weight:600;">(دهبي)</small></label>
+            </div>
+            <!-- 🆕 تاريخ صلاحية شارة "جديد" (اختياري) -->
+            <div id="newExpiryBox" style="margin-top:10px;padding:12px;background:rgba(16,185,129,0.08);border:1px dashed rgba(16,185,129,0.4);border-radius:10px;">
+              <label class="form-label" style="color:#059669;display:flex;align-items:center;gap:6px;"><i class="fas fa-hourglass-end"></i> تاريخ انتهاء شارة "جديد" (اختياري)</label>
+              <p style="font-size:0.82rem;color:var(--text-2);margin:4px 0 8px;">سيبها فاضية لو عايز الشارة تفضل دايماً، أو حدد تاريخ تختفي بعده تلقائياً. مثلاً: حط 5 أيام من النهارده والشارة هتختفي بعدها لوحدها.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="datetime-local" id="p_new_expires_at" class="form-input" style="flex:1;min-width:220px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setNewExpiryDays(3)">3 أيام</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setNewExpiryDays(5)">5 أيام</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setNewExpiryDays(7)">7 أيام</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('p_new_expires_at').value=''"><i class="fas fa-xmark"></i> دائم</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content tab-images hidden">
+          <div class="section-card" id="mainImageSection">
+            <div class="section-card-title"><i class="fas fa-image"></i> الصورة الرئيسية</div>
+            <div id="singleImageLockedNote" class="hidden" style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:0.86rem;color:#b45309;">
+              <i class="fas fa-lock"></i> وضع الألوان مفعّل — الصورة الرئيسية مقفولة. حدد صورة لكل لون من قسم الألوان.
+            </div>
+            <div class="image-pick-wrap">
+              <div class="image-preview" id="prev_p_image_url"><i class="fas fa-image"></i></div>
+              <div class="image-pick-actions">
+                <input type="text" id="p_image_url" class="form-input" placeholder="رابط الصورة">
+                <input type="file" accept="image/*" data-target="p_image_url" style="font-size:0.84rem;">
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card" id="multiImagesSection">
+            <div class="section-card-title"><i class="fas fa-images"></i> صور إضافية (وش / ظهر / جنب)</div>
+            <p style="color:var(--text-2);font-size:0.85rem;line-height:1.7;margin-bottom:8px;">
+              للمنتج بلون واحد — ارفع حتى <strong>5 صور إضافية</strong> (وش، ظهر، جنب، تفاصيل...). العميل هتقدر تتصفحهم كلهم في صفحة المنتج.
+            </p>
+            <div id="p_extra_images_grid" class="multi-image-upload-grid"></div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addExtraImageRow()" style="margin-top:10px;">
+              <i class="fas fa-plus"></i> إضافة صورة
+            </button>
+          </div>
+        </div>
+
+        <div class="tab-content tab-variants hidden">
+          <div class="section-card">
+            <div class="section-card-title">
+              <i class="fas fa-palette"></i> الألوان / الخيارات
+              <span style="margin-right:auto;font-size:0.78rem;color:var(--text-3);font-weight:600;">اضغط ⭐ لاختيار اللون الرئيسي</span>
+            </div>
+            <p style="color:var(--text-2);font-size:0.85rem;line-height:1.7;margin-bottom:8px;">
+              ضيف الألوان المتاحة. كل لون له صورته وكميته. <strong>اللون الرئيسي ⭐</strong> هو اللي هيتعرض أول حاجة في المتجر، والعميل تقدر تبدّل بين الألوان وكل لون يظهر بصورته.
+              <br>تقدر <strong>تسحب وتفلت</strong> لإعادة ترتيب الألوان.
+            </p>
+            <div id="p_variants" class="variants-wrap"></div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addVariantRow()" style="margin-top:10px;">
+              <i class="fas fa-plus"></i> إضافة لون / خيار
+            </button>
+          </div>
+        </div>
+
+        <div class="tab-content tab-stock hidden">
+          <div class="section-card">
+            <div class="section-card-title"><i class="fas fa-warehouse"></i> نوع المنتج والمخزون</div>
+            <div class="stock-mode-row">
+              <div class="stock-mode-card active" id="stockModeNormal" onclick="setStockMode(false)">
+                <i class="fas fa-boxes-stacked"></i>
+                <div class="smc-title">مخزون عادي</div>
+                <div class="smc-desc">عدد محدد من القطع بينقص لما العميل تشتري</div>
+              </div>
+              <div class="stock-mode-card" id="stockModeMto" onclick="setStockMode(true)">
+                <i class="fas fa-hand-sparkles"></i>
+                <div class="smc-title">بالحجز (Fashion)</div>
+                <div class="smc-desc">يتعمل مخصوص لكل أوردر — مفيش كمية محددة</div>
+              </div>
+            </div>
+            <input type="checkbox" id="p_made_to_order" style="display:none;">
+            <div class="madeto-info hidden" id="madeToOrderInfo" style="background:rgba(251,191,36,0.08);border:1px dashed rgba(251,191,36,0.32);border-radius:10px;padding:10px 14px;color:#b45309;font-size:0.86rem;line-height:1.7;margin-top:8px;">
+              <i class="fas fa-circle-info"></i> المنتج ده هيظهر للعميل بـ <strong>"بالحجز"</strong> ومش هيتنقص من الكمية. كل طلب هيتشال على إنه تصنيع جديد.
+            </div>
+
+            <div class="form-row" id="stockRow" style="margin-top:14px;">
+              <div class="form-group">
+                <label class="form-label">الكمية المتاحة (المخزون الكلي)</label>
+                <input type="number" id="p_stock" class="form-input" min="0" placeholder="10">
+                <small style="color:var(--text-2);font-size:0.82rem;">لو فيه ألوان وكل لون له كمية، الحقل ده اختياري.</small>
+              </div>
+              <div class="form-group">
+                <label class="form-label">SKU (كود اختياري)</label>
+                <input type="text" id="p_sku" class="form-input" placeholder="SKU-001" style="direction:ltr;text-align:left;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content tab-extra hidden">
+          <div class="section-card">
+            <div class="section-card-title"><i class="fas fa-tag"></i> معلومات إضافية</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">الوزن</label>
+                <input type="text" id="p_weight" class="form-input" placeholder="مثلاً: 1.2 كجم">
+              </div>
+              <div class="form-group">
+                <label class="form-label">عدد القطع</label>
+                <input type="text" id="p_pieces" class="form-input" placeholder="مثلاً: 5 قطع">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button class="btn btn-primary btn-lg" style="flex:1;" onclick="saveProductForm()"><i class="fas fa-save"></i> حفظ المنتج</button>
+          <button class="btn btn-ghost btn-lg" onclick="closeModal('productModal')"><i class="fas fa-xmark"></i> إلغاء</button>
+        </div>
+      </div>
+
+      <div class="product-modal-preview-col">
+        <div class="live-preview-card">
+          <div class="lp-label"><i class="fas fa-eye"></i> معاينة حية</div>
+          <div class="lp-product-card" id="livePreviewCard"></div>
+          <div style="font-size:0.78rem;color:var(--text-3);margin-top:10px;line-height:1.7;text-align:center;">
+            دي الشكل اللي العميل هتشوفه في المتجر بالظبط 
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Add Modal -->
+<div class="modal-overlay" id="bulkAddModal" onclick="if(event.target===this)closeModal('bulkAddModal')">
+  <div class="modal" style="max-width:640px;">
+    <button class="modal-close" onclick="closeModal('bulkAddModal')"><i class="fas fa-xmark"></i></button>
+    <h3 style="margin-bottom:14px;"><i class="fas fa-layer-group"></i> إضافة مجموعة منتجات دفعة واحدة</h3>
+    <p style="color:var(--text-2);font-size:0.9rem;line-height:1.85;margin-bottom:12px;">
+      اكتب كل منتج في سطر بالصيغة:
+      <br><code style="background:rgba(var(--accent-rgb, 15,155,168), 0.06);padding:4px 10px;border-radius:6px;font-family:monospace;color:var(--brand-dark);">الاسم|السعر|نسبة الخصم|الكمية|الوصف</code>
+      <br>الكمية والخصم والوصف اختياري.
+    </p>
+    <textarea id="bulkText" class="form-textarea" style="min-height:200px;font-family:monospace;" placeholder="جهاز كافيتيشن 40K|18500|10|3|جهاز تخسيس بالموجات فوق الصوتية
+جهاز TENS/EMS|2450|0|10
+جهاز هيدرافيشيال|16500|8|2|تنظيف عميق للبشرة"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="saveBulkProducts()"><i class="fas fa-check"></i> حفظ كل المنتجات</button>
+      <button class="btn btn-ghost" onclick="closeModal('bulkAddModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Testimonial Modal -->
+<div class="modal-overlay" id="testiModal" onclick="if(event.target===this)closeModal('testiModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('testiModal')"><i class="fas fa-xmark"></i></button>
+    <h3><i class="fas fa-comment"></i> رأي عميل</h3>
+    <input type="hidden" id="t_id">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">الاسم</label>
+        <input type="text" id="t_name" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">المدينة</label>
+        <input type="text" id="t_city" class="form-input">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">التقييم (1-5)</label>
+      <input type="number" id="t_rating" class="form-input" min="1" max="5" value="5">
+    </div>
+    <div class="form-group">
+      <label class="form-label">النص</label>
+      <textarea id="t_text" class="form-textarea"></textarea>
+    </div>
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px;background:linear-gradient(135deg,rgba(52,211,153,0.06),rgba(16,185,129,0.04));border:1px solid rgba(16,185,129,0.25);border-radius:10px;">
+        <input type="checkbox" id="t_published" checked style="width:18px;height:18px;cursor:pointer;">
+        <div>
+          <div style="font-weight:800;color:#047857;"><i class="fas fa-eye"></i> منشور على الموقع</div>
+          <div style="font-size:0.82rem;color:var(--text-2);">شيل العلامة دي لو عايز تخفيه مؤقتاً (يبقى "بانتظار المراجعة")</div>
+        </div>
+      </label>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="saveTestiForm()"><i class="fas fa-save"></i> حفظ</button>
+      <button class="btn btn-ghost" onclick="closeModal('testiModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="orderModal" onclick="if(event.target===this)closeModal('orderModal')">
+  <div class="modal modal-wide">
+    <button class="modal-close" onclick="closeModal('orderModal')"><i class="fas fa-xmark"></i></button>
+    <div id="orderModalBody"></div>
+  </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal-overlay" id="invoiceModal" onclick="if(event.target===this)closeModal('invoiceModal')">
+  <div class="modal modal-wide">
+    <button class="modal-close" onclick="closeModal('invoiceModal')"><i class="fas fa-xmark"></i></button>
+    <h3 style="margin-bottom:14px;"><i class="fas fa-file-invoice" style="color:var(--bambi-strong);"></i> فاتورة الطلب</h3>
+    <div id="invoiceModalBody" style="max-height:65vh;overflow:auto;background:#fafafa;border-radius:12px;padding:14px;"></div>
+    <div class="invoice-btn-row">
+      <button class="btn btn-primary" onclick="downloadInvoicePDF()"><i class="fas fa-file-pdf"></i> تحميل PDF</button>
+      <button class="btn btn-secondary" onclick="downloadInvoicePNG()"><i class="fas fa-image"></i> تحميل صورة PNG</button>
+      <button class="btn btn-ghost" onclick="printInvoiceFromModal()"><i class="fas fa-print"></i> طباعة</button>
+      <button class="btn btn-ghost" onclick="closeModal('invoiceModal')"><i class="fas fa-xmark"></i> إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- Status Update Modal (سريع) -->
+<div class="modal-overlay" id="statusQuickModal" onclick="if(event.target===this)closeModal('statusQuickModal')">
+  <div class="modal" style="max-width:480px;">
+    <button class="modal-close" onclick="closeModal('statusQuickModal')"><i class="fas fa-xmark"></i></button>
+    <div id="statusQuickBody"></div>
+  </div>
+</div>
+
+<!-- Category Icon Picker Modal -->
+<div class="modal-overlay" id="catIconPickerModal" onclick="if(event.target===this)closeModal('catIconPickerModal')">
+  <div class="modal" style="max-width:560px;">
+    <button class="modal-close" onclick="closeModal('catIconPickerModal')"><i class="fas fa-xmark"></i></button>
+    <div id="catIconPickerBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toastEl"><i class="fas fa-circle-check"></i> <span id="toastText"></span></div>
+
+<!-- Supabase (Database + Storage + Realtime) -->
+
+<script defer src="js/supabase-init-v7.js?v=8f63c85712"></script>
+<script defer src="js/data.js?v=f0720cddce"></script>
+<script defer src="js/store.js?v=e5ff3f7013"></script>
+<script defer src="js/email.js?v=0f50c1ea9d"></script>
+<script defer src="js/invoice.js?v=19f144eb52"></script>
+<script defer src="js/admin.js?v=d70096f030"></script>
+
+<!-- ❌ Save-error banner: يظهر تلقائياً لو أي حفظ فشل على السيرفر -->
+<div id="rodySaveErrorBanner" style="display:none;position:fixed;top:0;left:0;right:0;background:#b91c1c;color:#fff;padding:14px 20px;text-align:center;z-index:99999;font-family:system-ui,Tahoma,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)">
+  <b>⚠️ الحفظ فشل على السيرفر!</b>
+  <span id="rodySaveErrorText"></span>
+  — <a href="diagnose.html" style="color:#fff;text-decoration:underline">افتح صفحة التشخيص</a>
+  <button onclick="document.getElementById('rodySaveErrorBanner').style.display='none'" style="background:transparent;border:1px solid #fff;color:#fff;border-radius:6px;padding:4px 10px;margin-right:12px;cursor:pointer">✕</button>
+</div>
+<script>
+  document.addEventListener('rody:save-error', function(ev){
+    var b = document.getElementById('rodySaveErrorBanner');
+    var t = document.getElementById('rodySaveErrorText');
+    if (b && t) {
+      var d = ev && ev.detail || {};
+      var msg = (d.error && (d.error.message || d.error.hint || d.error.code)) || 'خطأ غير معروف';
+      t.textContent = (d.error && /Supabase/.test(msg)) ? (' ' + msg) : (' البيانات اتخزنت محلياً فقط (' + (d.kind||'?') + '): ' + msg);
+      b.style.display = 'block';
+    }
+  });
+</script>
+
+<!-- Invoice print portal (hidden, used to render invoices for export) -->
+<div id="invoicePrintPortal" class="invoice-print-portal"></div>
+</body>
+</html>

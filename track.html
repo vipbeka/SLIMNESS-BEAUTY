@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تتبع طلبك — SLIMNESS & BEAUTY TECHNOLOGIES</title>
+  <meta name="description" content="صفحة خاصة لعملاء SLIMNESS & BEAUTY TECHNOLOGIES لتتبع حالة الطلب باستخدام رقم الطلب ورقم الهاتف.">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#071226">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <script src="js/site-config.js?v=7776bc5a8f"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css?v=291cdd473c">
+  <link rel="stylesheet" href="css/decorations.css?v=26563b8529">
+  <link rel="stylesheet" href="css/enhancements.css?v=7892430297">
+  <link rel="stylesheet" href="css/new-features.css?v=b5bdf6f427">
+  <link rel="stylesheet" href="css/rody-luxe.css?v=505bdd252e">
+  <link rel="stylesheet" href="css/brand-sbt.css?v=aba4b666a4">
+  <style>
+    /* === Track page-specific styles (مستوحاة من الموقع القديم) === */
+    .items-mini-row { display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--border); border-radius:14px; margin-bottom:10px; background:linear-gradient(135deg,rgba(255,255,255,0.7),rgba(var(--light-rgb, 244,248,250), 0.5)); }
+    .items-mini-img { width:72px; height:72px; border-radius:12px; object-fit:cover; flex:0 0 auto; border:2px solid var(--accent-warm, #3FB8C2); background:#fff; box-shadow:0 6px 14px rgba(var(--accent-rgb, 15,155,168), 0.18); }
+    .items-mini-img-ph { width:72px; height:72px; border-radius:12px; background:rgba(var(--accent-rgb, 15,155,168), 0.14); display:flex; align-items:center; justify-content:center; color:var(--brand-dark); flex:0 0 auto; font-size:1.4rem; border:2px solid var(--accent-warm, #3FB8C2); }
+    .items-mini-body { flex:1; min-width:0; }
+    .items-mini-name { font-weight:800; font-size:0.95rem; color:var(--text); }
+    .items-mini-qty { background:var(--grad-pink); color:#fff; padding:4px 12px; border-radius:999px; font-weight:800; font-size:0.78rem; box-shadow:var(--shadow-pink); }
+
+    .pay-status-card { margin-top:14px; padding:16px; border-radius:14px; border:1px dashed; }
+    .pay-status-card.paid { background:rgba(52,211,153,0.10); border-color:rgba(52,211,153,0.5); color:#059669; }
+    .pay-status-card.pending { background:rgba(251,191,36,0.10); border-color:rgba(251,191,36,0.5); color:#92400e; }
+    .pay-status-card .title { font-weight:900; font-size:1rem; margin-bottom:6px; }
+    .pay-status-card .info { font-size:0.9rem; line-height:1.85; }
+
+    .status-summary-row { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .status-pill {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:8px 14px; border-radius:999px;
+      font-size:0.82rem; font-weight:900;
+      border:1px solid transparent;
+    }
+    .status-pill.paid { background:rgba(52,211,153,0.14); color:#059669; border-color:rgba(52,211,153,0.4); }
+    .status-pill.pending { background:rgba(251,191,36,0.14); color:#b45309; border-color:rgba(251,191,36,0.35); }
+    .status-pill.returned { background:rgba(245,158,11,0.14); color:#b45309; border-color:rgba(245,158,11,0.36); }
+    .status-pill.cancelled { background:rgba(248,113,113,0.14); color:#b91c1c; border-color:rgba(248,113,113,0.36); }
+    .status-pill.neutral { background:rgba(var(--accent-rgb, 15,155,168), 0.06); color:var(--text-2); border-color:var(--border); }
+
+    /* Mock map */
+    .mock-map {
+      position:relative; height:220px;
+      border-radius:18px; overflow:hidden;
+      background:
+        linear-gradient(135deg, rgba(var(--accent-rgb, 15,155,168), 0.12) 0%, rgba(var(--brand-rgb, 18,40,79), 0.08) 100%),
+        repeating-linear-gradient(45deg, rgba(var(--accent-rgb, 15,155,168), 0.04) 0 12px, transparent 12px 24px);
+      border:1px solid var(--border-2);
+      margin-bottom:14px;
+    }
+    .mock-map::before {
+      content:''; position:absolute; inset:0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(var(--accent-rgb, 15,155,168), 0.08) 0, transparent 8%),
+        radial-gradient(circle at 70% 50%, rgba(var(--accent-rgb, 15,155,168), 0.06) 0, transparent 10%),
+        radial-gradient(circle at 40% 80%, rgba(var(--brand-rgb, 18,40,79), 0.06) 0, transparent 7%);
+    }
+    .mock-route-line {
+      position:absolute; top:50%; left:12%; right:12%;
+      height:4px; transform:translateY(-50%);
+      background:linear-gradient(90deg, var(--success) 0%, var(--brand) 50%, var(--brand-light) 100%);
+      border-radius:999px;
+      box-shadow:0 0 14px rgba(var(--accent-rgb, 15,155,168), 0.4);
+    }
+    .mock-pin {
+      position:absolute; top:50%; transform:translate(-50%,-50%);
+      width:42px; height:42px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.1rem;
+      box-shadow:0 8px 22px rgba(0,0,0,0.18);
+      z-index:2;
+    }
+    .mock-pin.start { left:8%; background:linear-gradient(135deg,#34d399,#059669); color:#fff; }
+    .mock-pin.end { right:8%; background:#fff; color:var(--brand-dark); border:2px solid var(--brand); }
+    .mock-pin.truck {
+      background:var(--grad-pink); color:#fff;
+      box-shadow:0 0 0 6px rgba(var(--accent-rgb, 15,155,168), 0.18), 0 8px 22px rgba(var(--accent-rgb, 15,155,168), 0.4);
+      animation: truck-bounce 1.6s ease-in-out infinite;
+    }
+    @keyframes truck-bounce {
+      0%,100% { transform: translate(-50%,-50%) translateY(0); }
+      50% { transform: translate(-50%,-50%) translateY(-4px); }
+    }
+    .mock-pin .pin-label {
+      position:absolute; top:-22px; left:50%; transform:translateX(-50%);
+      background:#fff; color:var(--text);
+      padding:2px 10px; border-radius:999px;
+      font-size:0.72rem; font-weight:800;
+      white-space:nowrap;
+      border:1px solid var(--border-2);
+      box-shadow:0 2px 6px rgba(var(--accent-rgb, 15,155,168), 0.15);
+    }
+
+    /* Timeline vertical */
+    .timeline-vertical { position:relative; padding-right:8px; }
+    .tl-step { position:relative; padding:0 50px 22px 6px; }
+    .tl-step:last-child { padding-bottom:0; }
+    .tl-step::before {
+      content:''; position:absolute; top:38px; right:24px; bottom:0;
+      width:2px; background:linear-gradient(180deg,var(--border-2),transparent);
+    }
+    .tl-step:last-child::before { display:none; }
+    .tl-dot {
+      position:absolute; top:0; right:0;
+      width:46px; height:46px; border-radius:50%;
+      background:#fff; color:var(--text-3);
+      border:2px solid var(--border-2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.05rem; z-index:1;
+    }
+    .tl-step.done .tl-dot { background:linear-gradient(135deg,#34d399,#059669); color:#fff; border-color:#059669; box-shadow:0 6px 16px rgba(52,211,153,0.35); }
+    .tl-step.active .tl-dot {
+      background:var(--grad-pink); color:#fff; border-color:var(--brand-dark);
+      box-shadow:0 0 0 6px rgba(var(--accent-rgb, 15,155,168), 0.18), 0 8px 20px rgba(var(--accent-rgb, 15,155,168), 0.35);
+      animation: pulse-active 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse-active {
+      0%,100% { box-shadow:0 0 0 6px rgba(var(--accent-rgb, 15,155,168), 0.18), 0 8px 20px rgba(var(--accent-rgb, 15,155,168), 0.35); }
+      50% { box-shadow:0 0 0 10px rgba(var(--accent-rgb, 15,155,168), 0.10), 0 10px 24px rgba(var(--accent-rgb, 15,155,168), 0.45); }
+    }
+    .tl-content { padding-top:4px; }
+    .tl-title { font-weight:900; color:var(--text); font-size:1rem; margin-bottom:4px; }
+    .tl-step.done .tl-title { color:#059669; }
+    .tl-step.active .tl-title { color:var(--brand-dark); }
+    .tl-time { font-size:0.78rem; color:var(--text-3); margin-bottom:4px; }
+    .tl-note { font-size:0.86rem; color:var(--text-2); line-height:1.75; }
+
+    .info-line { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed var(--border); font-size:0.92rem; }
+    .info-line:last-of-type { border-bottom:none; }
+    .info-line .label { color:var(--text-2); }
+    .info-line .value { color:var(--text); font-weight:800; }
+  </style>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+<body>
+
+<!-- Decorations -->
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="nav-brand-logo"><img data-bind="brand.logo" src="assets/logo.png" alt="SLIMNESS & BEAUTY TECHNOLOGIES" onerror="this.style.visibility='hidden';"></div>
+      <div class="nav-brand-text">
+        <span class="nav-brand-name" data-bind="brand.name_ar">SLIMNESS & BEAUTY TECHNOLOGIES</span>
+        <span class="nav-brand-tag">تتبع الطلب</span>
+      </div>
+    </a>
+    <div class="nav-icons">
+      <a href="index.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> الرئيسية</a>
+    </div>
+  </div>
+</nav>
+
+<section class="section track-section" style="padding-top:40px;">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Order Tracking</span>
+      <h2>فين <span class="grad">طلبك</span>؟</h2>
+      <p>اكتب رقم الطلب وكلمة سر التتبع علشان تعرف حالة الشحن بكل تفاصيلها</p>
+    </div>
+
+    <!-- Search form -->
+    <div id="trackForm" class="form-card" style="max-width:560px;margin:0 auto;">
+      <div class="form-group">
+        <label class="form-label">رقم الطلب <span class="req">*</span></label>
+        <input type="text" id="trkOrderNum" class="form-input" placeholder="SBT-XXXXXX" style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة سر التتبع <span class="req">*</span></label>
+        <input type="text" id="trkPwd" class="form-input" placeholder="••••" maxlength="10">
+      </div>
+      <div id="trkError" class="hidden" style="background:rgba(248,113,113,0.10);border:1px solid rgba(248,113,113,0.3);color:#b91c1c;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:0.88rem;"></div>
+      <button class="btn btn-primary btn-lg btn-block" onclick="searchOrder()" id="trkBtn">
+        <i class="fas fa-search"></i> ابحث عن طلبي
+      </button>
+    </div>
+
+    <!-- Result -->
+    <div id="trackResult" class="hidden" style="max-width:760px;margin:0 auto;">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- Return form -->
+    <div id="returnFormBox" class="hidden return-from-store-card" style="max-width:560px;margin:24px auto 0;">
+      <h3><i class="fas fa-rotate-left"></i> طلب استرجاع</h3>
+      <p class="form-card-sub">اكتب سبب الاسترجاع وارفع صور للمنتج لو أمكن، وهنراجع طلبك ونرد عليك قريباً.</p>
+      <div id="returnEligibilityBox"></div>
+      <div class="form-group">
+        <label class="form-label">السبب <span class="req">*</span></label>
+        <textarea id="retReason" class="form-textarea" placeholder="مثلاً: المنتج وصلني وفيه عيب..." style="min-height:120px;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-camera"></i> صور المنتج (اختياري — حد أقصى 3 صور)</label>
+        <p style="font-size:0.84rem;color:var(--text-2);margin-bottom:8px;">ارفع صور توضح حالة المنتج علشان نراجع طلبك أسرع </p>
+        <div id="trkRetImagesGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;"></div>
+        <input type="file" id="trkRetImageInput" accept="image/*" style="display:none;" onchange="handleTrkReturnImage(event)">
+        <button type="button" class="btn btn-secondary btn-block" id="trkRetAddImageBtn" onclick="document.getElementById('trkRetImageInput').click()">
+          <i class="fas fa-cloud-arrow-up"></i> أضف صورة
+        </button>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="submitReturnRequest()" id="retSubmitBtn">
+          <i class="fas fa-paper-plane"></i> إرسال طلب الاسترجاع
+        </button>
+        <button class="btn btn-ghost" onclick="document.getElementById('returnFormBox').classList.add('hidden')">إلغاء</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-bottom container" style="justify-content:center;">
+    <span>© <span id="year">2026</span> <span data-bind="brand.name_ar">SLIMNESS & BEAUTY TECHNOLOGIES</span> — أجهزة أصلية بضمان</span>
+  </div>
+  <div class="footer-powered" style="text-align:center;padding:14px 20px 18px;font-size:0.86rem;color:var(--text-2,#6b6357);letter-spacing:0.3px;" dir="ltr">
+    <span>Powered by </span><a href="https://wa.me/201018056954" target="_blank" rel="noopener" style="color:var(--brand-dark,#1a1a1a);font-weight:800;text-decoration:none;"><i class="fab fa-whatsapp" style="color:#25d366;"></i> Beka</a>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toastEl"><i class="fas fa-circle-check"></i> <span id="toastText"></span></div>
+
+
+<script defer src="js/supabase-init-v7.js?v=8f63c85712"></script>
+<script defer src="js/data.js?v=f0720cddce"></script>
+<script defer src="js/store.js?v=e5ff3f7013"></script>
+<script defer src="js/email.js?v=0f50c1ea9d"></script>
+<script defer>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let currentOrder = null;
+  let _trackedOrderNumber = null;
+  let _trackedPassword = '';
+  let _lastShownStatus = null;
+  let _lastShownPayment = null;
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  // يحوّل رابط الصورة مهما كان مصدره: Base64، رابط كامل، أصل الموقع، أو مسار Supabase Storage.
+  function mediaUrl(raw) {
+    const value = String(raw || '').trim();
+    if (!value) return '';
+    if (/^(data|blob):/i.test(value)) return value;
+    if (/^https?:\/\//i.test(value)) {
+      return value;
+    }
+    const clean = value.replace(/^\/+/, '');
+    const cfg = window.RODY_SUPABASE_CONFIG || {};
+    const client = window.__RODY_SB__ && (window.__RODY_SB__.client || window.__RODY_SB__);
+    const bucket = cfg.bucket || 'products';
+    const isStoragePath = /^(uploads|products|payment-screenshots|returns)\//i.test(clean);
+    if (isStoragePath && client && client.storage && typeof client.storage.from === 'function') {
+      try {
+        const publicUrl = client.storage.from(bucket).getPublicUrl(clean);
+        if (publicUrl && publicUrl.data && publicUrl.data.publicUrl) return publicUrl.data.publicUrl;
+      } catch (e) {}
+    }
+    if (isStoragePath && cfg.url) {
+      return cfg.url.replace(/\/$/, '') + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + clean.split('/').map(encodeURIComponent).join('/');
+    }
+    return new URL(clean, location.origin + '/').href;
+  }
+  async function uploadMediaFile(file, folder) {
+    const cfg = window.RODY_SUPABASE_CONFIG || {};
+    const g = window.__RODY_SB__;
+    const client = g && (g.client || g);
+    if (client && client.storage && typeof client.storage.from === 'function') {
+      try {
+        const ext = (String(file.name || 'jpg').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const random = Math.random().toString(36).slice(2, 10);
+        const path = String(folder || 'uploads').replace(/^\/+|\/+$/g, '') + '/' + Date.now() + '-' + random + '.' + ext;
+        const uploaded = await client.storage.from(cfg.bucket || 'products').upload(path, file, {
+          upsert: false,
+          contentType: file.type || 'image/jpeg',
+          cacheControl: '31536000'
+        });
+        if (!uploaded.error) {
+          const publicData = client.storage.from(cfg.bucket || 'products').getPublicUrl((uploaded.data && uploaded.data.path) || path);
+          if (publicData && publicData.data && publicData.data.publicUrl) return publicData.data.publicUrl;
+        }
+      } catch (e) { console.warn('[SBT] Storage upload failed; using inline image fallback', e); }
+    }
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  function fmtMoney(n) { return Number(n||0).toLocaleString('ar-EG') + ' ج.م'; }
+  function fmtDate(iso) { if (!iso) return '-'; try { return new Date(iso).toLocaleString('ar-EG', { dateStyle:'medium', timeStyle:'short' }); } catch(e) { return '-'; } }
+  function toast(msg, type='success') {
+    const t = $('toastEl'); if (!t) return;
+    $('toastText').textContent = msg;
+    const icon = t.querySelector('i');
+    if (icon) icon.className = type==='error' ? 'fas fa-circle-xmark' : type==='warning' ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check';
+    t.className = 'toast show ' + (type==='error'?'error':(type==='warning'?'warning':''));
+    setTimeout(()=>t.classList.remove('show'), 2800);
+  }
+  function paymentMethodLabel(method, channel) {
+    if (method === 'online_full') {
+      const ch = channel === 'vodafone' ? 'فودافون كاش' : channel === 'instapay' ? 'إنستا باي' : '';
+      return ch ? `دفع كامل أونلاين (${ch})` : 'دفع كامل أونلاين';
+    }
+    if (method === 'cod_deposit') {
+      const ch = channel === 'vodafone' ? 'فودافون كاش' : channel === 'instapay' ? 'إنستا باي' : '';
+      return ch ? `استلام + ديبوزت (${ch})` : 'استلام + ديبوزت';
+    }
+    return 'الدفع عند الاستلام';
+  }
+  function buildTrackingSteps(order) {
+    const payMethod = order.payment_method || '';
+    const isPaid = order.payment_status === 'paid';
+    const needsUpfront = payMethod === 'online_full' || payMethod === 'cod_deposit';
+    const ss = order.shipping_status || 'pending';
+    const movedPast = ss === 'processing' || ss === 'shipped' || ss === 'delivered';
+    const steps = [];
+    steps.push({ key:'pending', label:'تم استلام الطلب', icon:'fa-receipt', note:'تم استلام طلبك وهو قيد المراجعة.', timeField:'created_at', state:'done' });
+    if (needsUpfront) {
+      const paidDone = isPaid || movedPast;
+      let paidLabel, paidNote;
+      if (payMethod === 'cod_deposit') {
+        paidLabel = paidDone ? 'تم استلام الديبوزت' : 'بانتظار تأكيد الديبوزت';
+        paidNote = paidDone ? 'تم تأكيد استلام مبلغ الديبوزت بنجاح ' : 'لسه بنستنى تأكيد تحويل الديبوزت.';
+      } else {
+        paidLabel = paidDone ? 'تم الدفع' : 'بانتظار تأكيد الدفع';
+        paidNote = paidDone ? 'تم تأكيد الدفع بنجاح ' : 'لسه بنستنى تأكيد تحويل المبلغ.';
+      }
+      let paidState = '';
+      if (paidDone) paidState = 'done';
+      else if (ss === 'pending') paidState = 'active';
+      steps.push({ key:'paid', label:paidLabel, icon: paidDone ? 'fa-circle-check' : 'fa-hourglass-half', note:paidNote, timeField:'paid_at', state:paidState });
+    } else {
+      const codDone = ss === 'delivered' || isPaid;
+      steps.push({ key:'paid', label: codDone ? 'تم الدفع' : 'الدفع عند الاستلام', icon: codDone ? 'fa-circle-check' : 'fa-money-bill-wave', note: codDone ? 'تم استلام المبلغ بنجاح ' : 'هتدفع كاش للمندوب لما يوصلك الطلب.', timeField:'paid_at', state: codDone ? 'done' : '' });
+    }
+    let processingState = '';
+    if (ss === 'shipped' || ss === 'delivered') processingState = 'done';
+    else if (ss === 'processing') processingState = 'active';
+    else if (ss === 'pending' && (!needsUpfront || isPaid)) processingState = 'active';
+    steps.push({ key:'processing', label:'جاري التجهيز', icon:'fa-box-open', note:'بنحضّر طلبك دلوقتي.', timeField:'processing_at', state:processingState });
+    let shippedState = '';
+    if (ss === 'delivered') shippedState = 'done';
+    else if (ss === 'shipped') shippedState = 'active';
+    steps.push({ key:'shipped', label:'تم الشحن', icon:'fa-truck-fast', note:'الطلب في الطريق ليك.', timeField:'shipped_at', state:shippedState });
+    let deliveredState = '';
+    if (ss === 'delivered') deliveredState = 'done';
+    steps.push({ key:'delivered', label:'تم التسليم', icon:'fa-circle-check', note:'وصل الطلب — شكراً ❤️', timeField:'delivered_at', state:deliveredState });
+    return steps;
+  }
+
+  function renderHeaderStatusSummary(order) {
+    const paymentStatus = order.payment_status || 'pending';
+    const paymentTime = order.paid_at ? new Date(order.paid_at).toLocaleString('ar-EG') : '';
+    let paymentClass = 'pending', paymentLabel = 'بانتظار الدفع', paymentIcon = 'fa-hourglass-half';
+    if (paymentStatus === 'paid') { paymentClass = 'paid'; paymentLabel = 'تم الدفع'; paymentIcon = 'fa-circle-check'; }
+    else if (paymentStatus === 'returned') { paymentClass = 'returned'; paymentLabel = 'تم استرجاع المبلغ'; paymentIcon = 'fa-rotate-left'; }
+    const chips = [`<span class="status-pill ${paymentClass}"><i class="fas ${paymentIcon}"></i> ${paymentLabel}${paymentTime?` — ${escapeHtml(paymentTime)}`:''}</span>`];
+    if (order.payment_method) chips.push(`<span class="status-pill neutral"><i class="fas fa-credit-card"></i> ${escapeHtml(paymentMethodLabel(order.payment_method, order.payment_channel))}</span>`);
+    if (order.shipping_status === 'cancelled') chips.push('<span class="status-pill cancelled"><i class="fas fa-ban"></i> الطلب ملغي</span>');
+    return chips.join('');
+  }
+
+  window.searchOrder = async function() {
+    const num = ($('trkOrderNum').value || '').trim().toUpperCase();
+    const pwd = ($('trkPwd').value || '').trim();
+    const err = $('trkError');
+    err.classList.add('hidden');
+    if (!num || !pwd) {
+      err.textContent = 'املأ رقم الطلب وكلمة السر';
+      err.classList.remove('hidden');
+      return;
+    }
+    $('trkBtn').disabled = true;
+    $('trkBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري البحث...';
+    try {
+      const order = await NanoStore.findOrderByNumber(num, pwd);
+      if (order && order.error === 'OFFLINE') {
+        err.textContent = order.message_ar || 'تتبع الطلبات هيشتغل بعد ربط قاعدة البيانات. كلمنا على واتساب ونبلغك بحالة طلبك.';
+        err.classList.remove('hidden');
+      } else if (!order) {
+        err.textContent = 'مفيش طلب بالرقم ده';
+        err.classList.remove('hidden');
+      } else if (order.error === 'WRONG_PASSWORD') {
+        err.textContent = 'كلمة السر غلط';
+        err.classList.remove('hidden');
+      } else {
+        currentOrder = order;
+        _trackedOrderNumber = order.order_number;
+        _trackedPassword = pwd;
+        _lastShownStatus = order.shipping_status;
+        _lastShownPayment = order.payment_status || 'pending';
+        renderOrder(order);
+        try {
+          if (window._trackPoll) clearInterval(window._trackPoll);
+          window._trackPoll = setInterval(async () => {
+            try {
+              const o = await NanoStore.findOrderByNumber(_trackedOrderNumber, _trackedPassword);
+              if (!o || o.error) return;
+              const newPayment = o.payment_status || 'pending';
+              if (_lastShownPayment && _lastShownPayment !== 'paid' && newPayment === 'paid') {
+                const payLabel = (o.payment_method === 'cod_deposit') ? 'تم استلام الديبوزت' : 'تم تأكيد الدفع';
+                toast(' ' + payLabel);
+              }
+              _lastShownPayment = newPayment;
+              if (_lastShownStatus && _lastShownStatus !== o.shipping_status) {
+                const labels = { processing:'جاري التجهيز', shipped:'تم الشحن', delivered:'تم التسليم', cancelled:'ملغي', returned:'تم الاسترجاع' };
+                if (o.shipping_status === 'cancelled') toast('❌ تم إلغاء الطلب', 'warning');
+                else if (o.shipping_status === 'returned') toast('🔄 تم استرجاع الطلب', 'warning');
+                else if (labels[o.shipping_status]) toast(' تم تحديث الحالة: ' + labels[o.shipping_status]);
+                _lastShownStatus = o.shipping_status;
+              }
+              currentOrder = o;
+              renderOrder(o);
+            } catch (e) {}
+          }, 15000);
+        } catch(e) {}
+      }
+    } catch (e) {
+      console.error(e);
+      err.textContent = 'حصلت مشكلة. حاول تاني.';
+      err.classList.remove('hidden');
+    } finally {
+      $('trkBtn').disabled = false;
+      $('trkBtn').innerHTML = '<i class="fas fa-search"></i> ابحث عن طلبي';
+    }
+  };
+
+  function renderOrder(o) {
+    $('trackForm').classList.add('hidden');
+    const wrap = $('trackResult');
+    wrap.classList.remove('hidden');
+    const status = o.shipping_status || 'pending';
+    const isCancelled = status === 'cancelled';
+    const isReturned = status === 'returned';
+
+    const items = Array.isArray(o.items) && o.items.length ? o.items : [{ product_name: o.product_name||'-', quantity: o.quantity||1, unit_price: o.unit_price||0, product_image: o.product_image||'' }];
+
+    const itemsHtml = items.map(it => `
+      <div class="items-mini-row">
+        ${it.product_image ? `<img src="${escapeHtml(mediaUrl(it.product_image))}" class="items-mini-img" alt="${escapeHtml(it.product_name||'')}">` : `<div class="items-mini-img-ph"><i class="fas fa-bag-shopping"></i></div>`}
+        <div class="items-mini-body">
+          <div class="items-mini-name">${escapeHtml(it.product_name||it.name||'-')}${it.selected_color||it.color?` <span style="display:inline-block;background:rgba(var(--accent-rgb, 15,155,168), 0.18);color:var(--brand-dark);padding:1px 8px;border-radius:6px;font-size:0.74rem;font-weight:800;">${escapeHtml(it.selected_color||it.color)}</span>`:''}${it.made_to_order?` <span style="display:inline-block;background:rgba(var(--brand-rgb, 18,40,79), 0.18);color:var(--navy-2, #1C3766);padding:1px 8px;border-radius:6px;font-size:0.72rem;font-weight:800;">بالحجز</span>`:''}</div>
+          <div style="color:var(--text-2); font-size:0.86rem;">
+            ${(Number(it.unit_price||it.price)||0).toLocaleString('ar-EG')} ج.م × ${it.quantity||it.qty||1}
+            = <strong>${(Number(it.line_total) || (Number(it.unit_price||it.price)||0)*(Number(it.quantity||it.qty)||1)).toLocaleString('ar-EG')} ج.م</strong>
+          </div>
+        </div>
+        <div class="items-mini-qty">×${it.quantity||it.qty||1}</div>
+      </div>`).join('');
+
+    const steps = buildTrackingSteps(o);
+    let activeStep = steps.find(s => s.state === 'active');
+    if (!activeStep) {
+      const done = steps.filter(s => s.state === 'done');
+      activeStep = done[done.length-1] || steps[0];
+    }
+    const activeKey = activeStep.key;
+
+    // Status icon & title
+    let headerIconHtml = '', headerTitle = '';
+    if (isCancelled) {
+      headerIconHtml = `<div style="width:90px;height:90px;margin:0 auto 14px;border-radius:50%;background:rgba(248,113,113,0.15);color:var(--error);display:flex;align-items:center;justify-content:center;font-size:2.6rem;"><i class="fas fa-circle-xmark"></i></div>`;
+      headerTitle = 'الطلب ملغي';
+    } else if (isReturned) {
+      headerIconHtml = `<div style="width:90px;height:90px;margin:0 auto 14px;border-radius:50%;background:rgba(245,158,11,0.18);color:#b45309;display:flex;align-items:center;justify-content:center;font-size:2.6rem;"><i class="fas fa-rotate-left"></i></div>`;
+      headerTitle = 'تم استرجاع الطلب';
+    } else {
+      headerIconHtml = `<div style="width:90px;height:90px;margin:0 auto 14px;border-radius:50%;background:linear-gradient(135deg,rgba(52,211,153,0.18),rgba(52,211,153,0.08));color:#059669;display:flex;align-items:center;justify-content:center;font-size:2.6rem;"><i class="fas ${activeStep.icon}"></i></div>`;
+      headerTitle = activeStep.label;
+    }
+
+    // Mock map truck position
+    let leftPct = 8, iconClass = 'fas fa-store';
+    if (activeKey === 'pending') { leftPct = 8; iconClass = 'fas fa-store'; }
+    else if (activeKey === 'paid') {
+      if (o.payment_status === 'paid' || status !== 'pending') { leftPct = 30; iconClass = 'fas fa-circle-check'; }
+      else { leftPct = 22; iconClass = 'fas fa-hourglass-half'; }
+    }
+    else if (activeKey === 'processing') { leftPct = 48; iconClass = 'fas fa-box-open'; }
+    else if (activeKey === 'shipped')    { leftPct = 72; iconClass = 'fas fa-truck-fast'; }
+    else if (activeKey === 'delivered')  { leftPct = 92; iconClass = 'fas fa-circle-check'; }
+
+    const showMap = !isCancelled && !isReturned;
+
+    // Timeline html
+    const timelineHtml = steps.map(s => {
+      const cls = s.state || '';
+      let timeIso = o[s.timeField];
+      if (!timeIso && s.key === 'pending') timeIso = o.created_at;
+      const time = timeIso ? new Date(timeIso).toLocaleString('ar-EG') : '';
+      return `
+        <div class="tl-step ${cls}">
+          <div class="tl-dot"><i class="fas ${s.icon}"></i></div>
+          <div class="tl-content">
+            <div class="tl-title">${escapeHtml(s.label)}</div>
+            ${time && cls ? `<div class="tl-time"><i class="far fa-clock"></i> ${escapeHtml(time)}</div>` : ''}
+            ${cls ? `<div class="tl-note">${escapeHtml(s.note)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    // Payment block
+    const isPaid = o.payment_status === 'paid';
+    const isReturnedPay = o.shipping_status === 'returned' || o.payment_status === 'returned';
+    const payLabel = paymentMethodLabel(o.payment_method, o.payment_channel);
+    const wa = (NanoStore.getSettings().brand || {}).whatsapp || '';
+    const waClean = String(wa).replace(/\D/g, '');
+
+    let payBlock = '';
+    if (isReturnedPay) {
+      payBlock = `<div class="pay-status-card" style="background:rgba(245,158,11,0.10);border-color:rgba(245,158,11,0.45);color:#b45309;">
+        <div class="title"><i class="fas fa-rotate-left"></i> تم الاسترجاع</div>
+        <div class="info">تم إرجاع هذا الأوردر بنجاح. حالة الدفع: <strong>تم الاسترجاع</strong></div>
+      </div>`;
+    } else if (isPaid) {
+      payBlock = `<div class="pay-status-card paid">
+        <div class="title"><i class="fas fa-circle-check"></i> تم تأكيد الدفع</div>
+        <div class="info">طريقة الدفع: <strong>${escapeHtml(payLabel)}</strong></div>
+      </div>`;
+    } else if (o.payment_method === 'online_full' || o.payment_method === 'cod_deposit') {
+      const isFull = o.payment_method === 'online_full';
+      const amount = isFull ? (o.total_amount || o.total) : (o.deposit_amount || 0);
+      const screenshotUrl = o.payment_screenshot || '';
+      let waBtn = '';
+      if (waClean) {
+        const msg = `السلام عليكم \nبيانات طلبي:\n📦 رقم الطلب: ${o.order_number}\n💵 ${isFull ? 'المبلغ المُحوَّل (كامل)' : 'مبلغ الديبوزت المُحوَّل'}: ${(amount||0).toLocaleString('ar-EG')} ج.م\nودي صورة التحويل ⬇️`;
+        waBtn = `<a href="https://wa.me/${waClean}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;text-decoration:none;margin-top:10px;">
+          <i class="fab fa-whatsapp"></i> ابعت صورة التحويل على واتساب
+        </a>`;
+      }
+      // 🆕 بانر حالة الإيصال (بانتظار / مقبول / مرفوض)
+      const ssStatus = o.screenshot_status || '';
+      let statusBanner = '';
+      if (ssStatus === 'approved') {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);border:1px solid #10b981;border-radius:10px;color:#047857;font-weight:800;"><i class="fas fa-circle-check"></i> تم تأكيد التحويل — الأوردر مدفوع وجاري التجهيز </div>`;
+      } else if (ssStatus === 'rejected') {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#fee2e2,#fecaca);border:1px solid #ef4444;border-radius:10px;color:#b91c1c;font-weight:800;"><i class="fas fa-circle-xmark"></i> صورة التحويل غير صحيحة — الأوردر ملغي. برجاء التواصل معنا على واتساب.</div>`;
+      } else if (screenshotUrl) {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#fef3c7,#fde68a);border:1px solid #f59e0b;border-radius:10px;color:#92400e;font-weight:800;"><i class="fas fa-hourglass-half"></i> بانتظار مراجعة الإيصال — هنرد عليك في أقرب وقت </div>`;
+      }
+      const screenshotBlock = screenshotUrl
+        ? `${statusBanner}<div style="margin-top:6px;padding:10px;background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.20);border-radius:10px;"><div style="font-weight:800;color:#065f46;margin-bottom:6px;"><i class="fas fa-image"></i> صورة التحويل المرفوعة</div><a href="${escapeHtml(mediaUrl(screenshotUrl))}" target="_blank"><img src="${escapeHtml(mediaUrl(screenshotUrl))}" style="width:100%;max-width:240px;border-radius:8px;border:1px solid var(--accent-warm, #3FB8C2);"></a></div>`
+        : `<div style="margin-top:12px;padding:12px;background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.08),rgba(var(--accent-rgb, 15,155,168), 0.05));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.40);border-radius:10px;">
+              <div style="font-weight:800;color:var(--brand-dark);margin-bottom:8px;"><i class="fas fa-camera"></i> ارفع صورة إيصال التحويل</div>
+              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+              <button type="button" class="btn btn-primary" onclick="document.getElementById('trkScreenshotInput_${escapeHtml(o.order_number)}').click()" style="width:100%;"><i class="fas fa-cloud-arrow-up"></i> رفع صورة الإيصال</button>
+              <div style="font-size:0.8rem;color:var(--text-2);margin-top:6px;">ارفع صورة إيصال التحويل وهتوصللنا تلقائياً للمراجعة.</div>
+          </div>`;
+      payBlock = `<div class="pay-status-card pending">
+        <div class="title"><i class="fas fa-hourglass-half"></i> في انتظار تأكيد الدفع</div>
+        <div class="info">
+          طريقة الدفع: <strong>${escapeHtml(payLabel)}</strong><br>
+          ${isFull ? `المبلغ المطلوب تحويله: <strong>${(amount||0).toLocaleString('ar-EG')} ج.م</strong>` : `الديبوزت المطلوب: <strong>${(amount||0).toLocaleString('ar-EG')} ج.م</strong> — والباقي كاش عند الاستلام.`}
+          ${screenshotBlock}
+          ${waBtn}
+        </div>
+      </div>`;
+    } else {
+      // 🆕 الدفع عند الاستلام — بردو ندي العميل خيار تبعت صورة تحويل لو عايز تدفع أونلاين
+      const screenshotUrl = o.payment_screenshot || '';
+      const ssStatus = o.screenshot_status || '';
+      let statusBanner = '';
+      if (ssStatus === 'approved') {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);border:1px solid #10b981;border-radius:10px;color:#047857;font-weight:800;"><i class="fas fa-circle-check"></i> تم تأكيد التحويل — الأوردر مدفوع وجاري التجهيز </div>`;
+      } else if (ssStatus === 'rejected') {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#fee2e2,#fecaca);border:1px solid #ef4444;border-radius:10px;color:#b91c1c;font-weight:800;"><i class="fas fa-circle-xmark"></i> صورة التحويل غير صحيحة — برجاء التواصل معنا على واتساب.</div>`;
+      } else if (screenshotUrl) {
+        statusBanner = `<div style="margin-bottom:8px;padding:10px 12px;background:linear-gradient(135deg,#fef3c7,#fde68a);border:1px solid #f59e0b;border-radius:10px;color:#92400e;font-weight:800;"><i class="fas fa-hourglass-half"></i> بانتظار مراجعة الإيصال — هنرد عليك في أقرب وقت </div>`;
+      }
+      const codScreenshotBlock = screenshotUrl
+        ? `${statusBanner}<div style="margin-top:6px;padding:10px;background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.20);border-radius:10px;"><div style="font-weight:800;color:#065f46;margin-bottom:6px;"><i class="fas fa-image"></i> صورة التحويل المرفوعة</div><a href="${escapeHtml(mediaUrl(screenshotUrl))}" target="_blank"><img src="${escapeHtml(mediaUrl(screenshotUrl))}" style="width:100%;max-width:240px;border-radius:8px;border:1px solid var(--accent-warm, #3FB8C2);"></a></div>`
+        : `<div style="margin-top:12px;padding:12px;background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.08),rgba(var(--accent-rgb, 15,155,168), 0.05));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.40);border-radius:10px;">
+              <div style="font-weight:800;color:var(--brand-dark);margin-bottom:8px;"><i class="fas fa-camera"></i> عايز تحوّل بدل الكاش؟ ارفع صورة الإيصال هنا</div>
+              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+              <button type="button" class="btn btn-primary" onclick="document.getElementById('trkScreenshotInput_${escapeHtml(o.order_number)}').click()" style="width:100%;"><i class="fas fa-cloud-arrow-up"></i> ارفع صورة التحويل</button>
+              <div style="font-size:0.8rem;color:var(--text-2);margin-top:6px;">اختياري — لو دفعت أونلاين حمّل صورة إيصال التحويل وهتوصللنا تلقائياً للمراجعة.</div>
+          </div>`;
+      payBlock = `<div class="pay-status-card pending">
+        <div class="title"><i class="fas fa-money-bill-wave"></i> الدفع عند الاستلام</div>
+        <div class="info">هتدفع كاش للمندوب لما يوصلك الطلب.
+          ${codScreenshotBlock}
+        </div>
+      </div>`;
+    }
+
+    // Return eligibility
+    const elig = NanoStore.checkReturnEligibility(o);
+    const existingReturns = NanoStore.getReturns().filter(r => r.order_number === o.order_number);
+    const hasExisting = existingReturns.length > 0;
+
+    // 🆕 بانر بارز فوق صفحة التتبع — دعوة لرفع صورة التحويل (يظهر لأي أوردر غير مدفوع ولا ملغي)
+    const _quickHasShot = !!o.payment_screenshot;
+    const _quickStatus = o.screenshot_status || '';
+    const _quickShowBanner =
+      !isCancelled && !isReturned && o.payment_status !== 'paid' &&
+      !_quickHasShot;
+    const quickUploadBanner = _quickShowBanner ? `
+      <div class="form-card" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;padding:14px;">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="width:48px;height:48px;border-radius:12px;background:#fff;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;"><i class="fas fa-camera"></i></div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-weight:900;color:#78350f;font-size:1rem;margin-bottom:2px;">دفعت تحويل؟ ابعتلنا صورة الإيصال من هنا</div>
+            <div style="font-size:0.84rem;color:#92400e;font-weight:700;">ارفع الصورة مباشرة، وهنراجعها ونرد عليك بأسرع وقت </div>
+          </div>
+          <input type="file" id="trkTopShotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('trkTopShotInput_${escapeHtml(o.order_number)}').click()" style="padding:12px 18px;font-weight:900;flex-shrink:0;"><i class="fas fa-cloud-arrow-up"></i> رفع صورة التحويل</button>
+        </div>
+      </div>` : '';
+
+    wrap.innerHTML = `
+      <div class="form-card" style="text-align:center;background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.06),rgba(var(--accent-rgb, 15,155,168), 0.03));">
+        ${headerIconHtml}
+        <h3 style="font-size:1.4rem;justify-content:center;color:var(--text);">${escapeHtml(headerTitle)}</h3>
+        <div style="background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-weight:900; font-size:1.2rem; margin-top:6px;">${escapeHtml(o.order_number||'')}</div>
+        <div class="status-summary-row">${renderHeaderStatusSummary(o)}</div>
+      </div>
+      ${quickUploadBanner}
+
+      ${showMap ? `
+      <div class="form-card">
+        <h3><i class="fas fa-map-location-dot"></i> رحلة طلبك من المتجر لحد عندك</h3>
+        <div class="mock-map">
+          <div class="mock-route-line"></div>
+          <div class="mock-pin start"><i class="fas fa-store"></i><span class="pin-label">المتجر</span></div>
+          <div class="mock-pin truck" id="mapTruck" style="left:${leftPct}%;transition:left 1.2s cubic-bezier(.4,0,.2,1);"><i class="${iconClass}"></i></div>
+          <div class="mock-pin end"><i class="fas fa-house"></i><span class="pin-label">عندك</span></div>
+        </div>
+      </div>` : ''}
+
+      <div class="form-card">
+        <h3><i class="fas fa-list-check"></i> مراحل الشحن</h3>
+        <div class="timeline-vertical">${isCancelled ? '<div style="text-align:center;color:var(--text-3);padding:20px 0;">تم إلغاء هذا الطلب</div>' : (isReturned ? '<div style="text-align:center;color:#b45309;padding:20px 0;font-weight:800;"><i class="fas fa-rotate-left"></i> تم استرجاع هذا الطلب بنجاح</div>' : timelineHtml)}</div>
+      </div>
+
+      <div class="form-card">
+        <h3><i class="fas fa-receipt"></i> تفاصيل الطلب</h3>
+        ${itemsHtml}
+        <div class="info-line"><span class="label">المجموع</span><span class="value">${(o.subtotal||o.sub_total||0).toLocaleString('ar-EG')} ج.م</span></div>
+        ${o.discount_amount ? `<div class="info-line" style="color:var(--success);"><span class="label">الخصم</span><span class="value">- ${Number(o.discount_amount).toLocaleString('ar-EG')} ج.م</span></div>` : ''}
+        <div class="info-line"><span class="label">الشحن</span><span class="value">${(o.shipping_cost||o.shipping||0).toLocaleString('ar-EG')} ج.م</span></div>
+        <div class="info-line" style="font-size:1.1rem;"><span class="label" style="color:var(--text); font-weight:900;">الإجمالي</span><span class="value" style="background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">${(o.total_amount||o.total||0).toLocaleString('ar-EG')} ج.م</span></div>
+        ${o.deposit_amount ? `<div class="info-line"><span class="label">الديبوزت</span><span class="value">${Number(o.deposit_amount).toLocaleString('ar-EG')} ج.م</span></div>
+        <div class="info-line"><span class="label">الباقي عند الاستلام</span><span class="value">${Math.max(0, (o.total_amount||o.total||0) - (o.deposit_amount||0)).toLocaleString('ar-EG')} ج.م</span></div>` : ''}
+        ${payBlock}
+        <div style="margin-top:14px; padding:14px; background:rgba(var(--accent-rgb, 15,155,168), 0.06); border:1px solid rgba(var(--accent-rgb, 15,155,168), 0.18); border-radius:12px; font-size:0.92rem;">
+          <div style="font-weight:800; margin-bottom:6px; color:var(--text);"><i class="fas fa-location-dot" style="color:var(--brand-dark);"></i> عنوان التوصيل</div>
+          <div style="color:var(--text-2);">${escapeHtml(o.governorate||o.region||'')} - ${escapeHtml(o.city||'')}<br>${escapeHtml(o.address||'')}</div>
+        </div>
+        <div style="margin-top:10px; padding:10px 14px; background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.22); border-radius:10px; font-size:0.86rem; color:var(--success); font-weight:700;">
+          <i class="fas fa-circle-info"></i> الصفحة بتتحدّث تلقائياً لما حالة طلبك تتغيّر
+        </div>
+      </div>
+
+      ${hasExisting ? renderExistingReturn(existingReturns[0]) : ''}
+
+      ${renderReviewSection(o, items)}
+
+      <div style="text-align:center;margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+        ${(elig.eligible && !hasExisting && !isCancelled && !isReturned) ? `
+          <button class="btn btn-primary" onclick="openReturnForm()">
+            <i class="fas fa-rotate-left"></i> طلب استرجاع
+            <span class="return-days-pill" style="margin-right:6px;background:rgba(255,255,255,0.25);color:#fff;border-color:rgba(255,255,255,0.4);">${elig.daysLeft} يوم</span>
+          </button>` : ''}
+        ${(!elig.eligible && !hasExisting && !isCancelled && !isReturned) ? `<span class="return-days-pill expired"><i class="fas fa-circle-xmark"></i> ${escapeHtml(elig.reason)}</span>` : ''}
+        <a href="index.html" class="btn btn-secondary"><i class="fas fa-shopping-bag"></i> ارجع للتسوق</a>
+        <button class="btn btn-ghost" onclick="resetTrack()"><i class="fas fa-rotate-right"></i> تتبع طلب تاني</button>
+      </div>
+    `;
+
+    if (params.get('return') === '1' && elig.eligible && !hasExisting) {
+      setTimeout(openReturnForm, 200);
+    }
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function renderExistingReturn(r) {
+    const labels = { pending:'بانتظار المراجعة', approved:'تمت الموافقة', rejected:'مرفوض', completed:'تم الاسترجاع' };
+    const colors = { pending:'#b45309', approved:'#059669', rejected:'#b91c1c', completed:'#6b21a8' };
+    return `
+      <div class="form-card" style="background:linear-gradient(135deg,rgba(var(--brand-rgb, 18,40,79), 0.08),rgba(var(--accent-rgb, 15,155,168), 0.05));border:2px solid var(--navy, #12284F);">
+        <h3 style="color:#6b21a8;"><i class="fas fa-rotate-left"></i> طلب الاسترجاع الخاص بك</h3>
+        <div style="margin-top:10px;"><strong>الحالة:</strong> <span style="color:${colors[r.status]||'#444'};font-weight:900;">${labels[r.status]||r.status}</span></div>
+        <div style="margin-top:6px;font-size:0.92rem;"><strong>السبب:</strong> ${escapeHtml(r.reason||'-')}</div>
+        <div style="margin-top:6px;font-size:0.86rem;color:var(--text-2);">تاريخ الطلب: ${fmtDate(r.created_at)}</div>
+        ${r.admin_note ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,0.6);border-radius:8px;font-size:0.86rem;"><strong>ملاحظة من الإدارة:</strong> ${escapeHtml(r.admin_note)}</div>` : ''}
+      </div>`;
+  }
+
+  // Reset
+  // ===== 📸 رفع صورة إيصال التحويل =====
+  window.uploadPaymentScreenshot = async function(ev, orderNumber, docId) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      const url = await uploadMediaFile(file, 'payment-screenshots');
+      // تحديث الأوردر في supabase
+      const id = docId || (currentOrder && currentOrder._docId) || orderNumber;
+      try {
+        const viaRpc = (NanoStore.attachPaymentScreenshot && !(NanoStore.isLoggedIn && NanoStore.isLoggedIn()))
+          ? await NanoStore.attachPaymentScreenshot(currentOrder.order_number, currentOrder.order_password || _trackedPassword, url)
+          : null;
+        if (!viaRpc) await NanoStore.updateOrderStatus(id, {
+          payment_screenshot: url,
+          payment_screenshot_at: new Date().toISOString(),
+          screenshot_status: 'pending_review'
+        });
+        toast('✅ تم رفع صورة الإيصال بنجاح — هنراجعها في أقرب وقت ');
+        // إعادة تحميل الأوردر
+        const refreshed = await NanoStore.findOrderByNumber(currentOrder.order_number, currentOrder.order_password);
+        if (refreshed && !refreshed.error) {
+          currentOrder = refreshed;
+          renderOrder(refreshed);
+        } else {
+          setTimeout(() => location.reload(), 1200);
+        }
+      } catch (e) {
+        console.error('update error', e);
+        toast((e && e.message_ar) || 'تعذّر رفع صورة الإيصال', 'error');
+      }
+    } catch (e) {
+      console.error('upload error', e);
+      toast('فشل رفع الصورة: ' + (e.message || ''), 'error');
+    } finally {
+      try { ev.target.value = ''; } catch (er) {}
+    }
+  };
+
+  // ===== ⭐ قسم تقييم المنتجات + البراند =====
+  function renderReviewSection(o, items) {
+    // التقييم متاح فقط لو الأوردر بحالة: shipped أو delivered أو paid
+    const status = o.shipping_status || 'pending';
+    const canReview = (status === 'delivered' || status === 'shipped' || o.payment_status === 'paid');
+    if (status === 'cancelled' || status === 'returned') return '';
+    if (!canReview) {
+      return `
+      <div class="form-card">
+        <h3><i class="fas fa-star" style="color:var(--brand-dark);"></i> قيّم تجربتك مع SLIMNESS & BEAUTY TECHNOLOGIES</h3>
+        <div style="text-align:center;padding:14px 12px;color:var(--text-2);font-size:0.92rem;font-weight:700;background:linear-gradient(180deg,rgba(var(--accent-rgb, 15,155,168), 0.05),rgba(var(--light-rgb, 244,248,250), 0.4));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.25);border-radius:12px;">
+          <i class="fas fa-clock" style="color:var(--brand-dark);font-size:1.4rem;display:block;margin-bottom:8px;"></i>
+          هتقدر تقيّم تجربتك ومنتجاتك بعد ما يتشحن طلبك أو يتأكد الدفع 
+        </div>
+      </div>`;
+    }
+    const allTesti = NanoStore.getTestimonials() || [];
+    const orderNum = o.order_number;
+
+    // ⭐ التقييم العام للبراند (مرة واحدة لكل أوردر)
+    const existingBrandReview = allTesti.find(t => t && t.order_number === orderNum && t.review_type === 'brand');
+    let brandCard = '';
+    if (existingBrandReview) {
+      const brandStatusText = (existingBrandReview.pending === true || existingBrandReview.published === false)
+        ? '<i class="fas fa-hourglass-half" style="color:var(--text, #0F1D33);"></i> تقييمك للبراند بانتظار المراجعة'
+        : '<i class="fas fa-circle-check" style="color:#059669;"></i> تقييمك للبراند منشور على الموقع';
+      brandCard = `
+        <div class="trk-review-card" style="background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.06),rgba(var(--accent-rgb, 15,155,168), 0.04));border:2px solid rgba(var(--accent-rgb, 15,155,168), 0.30);">
+          <div class="trk-rv-product">
+            <div class="trk-rv-thumb-ph" style="background:linear-gradient(135deg,var(--accent, #0F9BA8),var(--navy, #12284F));color:#fff;"><i class="fas fa-crown"></i></div>
+            <div style="flex:1;min-width:0;">
+              <div class="trk-rv-name">تقييمك العام لـ SLIMNESS & BEAUTY TECHNOLOGIES</div>
+              <div class="trk-rv-sub">تقييمك: <span style="color:#f59e0b;">${'★'.repeat(Number(existingBrandReview.rating)||5)}</span></div>
+            </div>
+          </div>
+          <div class="trk-already-reviewed">${brandStatusText} — شكراً جزيلاً </div>
+        </div>`;
+    } else {
+      brandCard = `
+        <div class="trk-review-card" id="trkRvCardBrand" style="background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.06),rgba(var(--accent-rgb, 15,155,168), 0.04));border:2px solid rgba(var(--accent-rgb, 15,155,168), 0.30);">
+          <div class="trk-rv-product">
+            <div class="trk-rv-thumb-ph" style="background:linear-gradient(135deg,var(--accent, #0F9BA8),var(--navy, #12284F));color:#fff;"><i class="fas fa-crown"></i></div>
+            <div style="flex:1;min-width:0;">
+              <div class="trk-rv-name">قيّم تجربتك العامة مع SLIMNESS & BEAUTY TECHNOLOGIES</div>
+              <div class="trk-rv-sub">رأيك في خدمة العملاء والشحن وجودة الموقع</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">تقييمك العام</label>
+            <div class="rating-input" id="trkRvRatingBrand">
+              ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn active" data-val="${n}" onclick="trkSetRating('Brand', ${n})">★</button>`).join('')}
+            </div>
+            <input type="hidden" id="trkRvValBrand" value="5">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">مدينتك (اختياري)</label>
+              <input type="text" id="trkRvCityBrand" class="form-input" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">شاركينا تجربتك مع البراند <span class="req">*</span></label>
+            <textarea id="trkRvTextBrand" class="form-textarea" placeholder="اكتب تجربتك العامة مع SLIMNESS & BEAUTY TECHNOLOGIES: الخدمة، الشحن، جودة التغليف، تجربة الموقع..." style="min-height:90px;"></textarea>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="submitTrkBrandReview('${escapeHtml(orderNum)}','${escapeHtml(o.full_name||'')}')">
+            <i class="fas fa-paper-plane"></i> إرسال تقييم البراند
+          </button>
+        </div>`;
+    }
+
+    // بطاقات تقييم لكل منتج
+    const cards = items.map((it, idx) => {
+      const productId = it.product_id || '';
+      const productName = it.product_name || it.name || '';
+      const productImg = it.product_image || '';
+      const existingReview = allTesti.find(t => t && t.order_number === orderNum && t.product_id === productId && t.review_type !== 'brand');
+      if (existingReview) {
+        const statusText = (existingReview.pending === true || existingReview.published === false)
+          ? '<i class="fas fa-hourglass-half" style="color:var(--text, #0F1D33);"></i> تم إرسال تقييمك بنجاح'
+          : '<i class="fas fa-circle-check" style="color:#059669;"></i> تقييمك منشور على الموقع';
+        return `
+        <div class="trk-review-card">
+          <div class="trk-rv-product">
+            ${productImg ? `<img src="${escapeHtml(mediaUrl(productImg))}" class="trk-rv-thumb" alt="">` : `<div class="trk-rv-thumb-ph"><i class="fas fa-bag-shopping"></i></div>`}
+            <div style="flex:1;min-width:0;">
+              <div class="trk-rv-name">${escapeHtml(productName)}</div>
+              <div class="trk-rv-sub">تقييمك: <span style="color:#f59e0b;">${'★'.repeat(Number(existingReview.rating)||5)}</span></div>
+            </div>
+          </div>
+          <div class="trk-already-reviewed">${statusText} — شكراً لوقتك </div>
+        </div>`;
+      }
+      const safePid = (productId || ('idx_'+idx)).replace(/[^a-zA-Z0-9_-]/g,'_');
+      return `
+      <div class="trk-review-card" id="trkRvCard_${escapeHtml(safePid)}">
+        <div class="trk-rv-product">
+          ${productImg ? `<img src="${escapeHtml(mediaUrl(productImg))}" class="trk-rv-thumb" alt="">` : `<div class="trk-rv-thumb-ph"><i class="fas fa-bag-shopping"></i></div>`}
+          <div style="flex:1;min-width:0;">
+            <div class="trk-rv-name">${escapeHtml(productName)}</div>
+            <div class="trk-rv-sub">شارك تجربتك مع المنتج ده</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">تقييمك</label>
+          <div class="rating-input" id="trkRvRating_${escapeHtml(safePid)}">
+            ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn active" data-val="${n}" onclick="trkSetRating('${escapeHtml(safePid)}', ${n})">★</button>`).join('')}
+          </div>
+          <input type="hidden" id="trkRvVal_${escapeHtml(safePid)}" value="5">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">مدينتك (اختياري)</label>
+            <input type="text" id="trkRvCity_${escapeHtml(safePid)}" class="form-input" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">رأيك في المنتج <span class="req">*</span></label>
+          <textarea id="trkRvText_${escapeHtml(safePid)}" class="form-textarea" placeholder="اكتب تجربتك مع المنتج..." style="min-height:90px;"></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="submitTrkReview('${escapeHtml(safePid)}','${escapeHtml(productId)}','${escapeHtml(productName)}','${escapeHtml(orderNum)}','${escapeHtml(o.full_name||'')}')">
+          <i class="fas fa-paper-plane"></i> إرسال التقييم
+        </button>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="form-card">
+        <h3><i class="fas fa-star" style="color:var(--brand-dark);"></i> قيّم تجربتك مع SLIMNESS & BEAUTY TECHNOLOGIES</h3>
+        <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:14px;">رأيك يهمنا ويساعد باقي العملاء في اختيارهم  — تقدر تقيّم البراند بشكل عام وكل منتج اشتريته. التقييمات هتظهر على الموقع بعد موافقة الإدارة.</p>
+        <div class="trk-review-section">${brandCard}${cards}</div>
+      </div>`;
+  }
+
+  // ⭐ تحديث عرض النجوم
+  window.trkSetRating = function(safePid, val) {
+    const inp = document.getElementById('trkRvVal' + (safePid==='Brand' ? 'Brand' : ('_' + safePid)));
+    if (inp) inp.value = val;
+    const wrap = document.getElementById('trkRvRating' + (safePid==='Brand' ? 'Brand' : ('_' + safePid)));
+    if (!wrap) return;
+    wrap.querySelectorAll('.star-btn').forEach(b => {
+      const v = Number(b.dataset.val);
+      b.classList.toggle('active', v <= val);
+    });
+  };
+
+  // ⭐ إرسال تقييم منتج
+  window.submitTrkReview = async function(safePid, productId, productName, orderNum, customerName) {
+    const text = (document.getElementById('trkRvText_' + safePid)||{}).value || '';
+    const city = (document.getElementById('trkRvCity_' + safePid)||{}).value || '';
+    const rating = Number((document.getElementById('trkRvVal_' + safePid)||{}).value || 5);
+    if (!text.trim() || text.trim().length < 5) {
+      toast('اكتب رأيك بوضوح (على الأقل 5 حروف)', 'error');
+      return;
+    }
+    const card = document.getElementById('trkRvCard_' + safePid);
+    const btn = card ? card.querySelector('button.btn-primary') : null;
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...'; }
+    const data = {
+      name: customerName || 'عميل',
+      city: city.trim(),
+      rating,
+      text: text.trim(),
+      product_id: productId,
+      product_name: productName,
+      order_number: orderNum,
+      verified_buyer: true,
+      pending: true,
+      published: false,
+      created_at: new Date().toISOString()
+    };
+    try {
+      await NanoStore.saveTestimonial(data);
+      if (card) {
+        card.innerHTML = `
+          <div class="trk-review-thanks">
+            <i class="fas fa-heart"></i>
+            شكراً جزيلاً على رأيك <br>
+            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة</span>
+          </div>`;
+      }
+    } catch (e) {
+      console.error(e);
+      toast((e && e.message_ar) || 'تعذر إرسال التقييم', 'error');
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال التقييم'; }
+    }
+  };
+
+  // ⭐ إرسال تقييم عام للبراند
+  window.submitTrkBrandReview = async function(orderNum, customerName) {
+    const text = (document.getElementById('trkRvTextBrand')||{}).value || '';
+    const city = (document.getElementById('trkRvCityBrand')||{}).value || '';
+    const rating = Number((document.getElementById('trkRvValBrand')||{}).value || 5);
+    if (!text.trim() || text.trim().length < 5) {
+      toast('اكتب رأيك بوضوح (على الأقل 5 حروف)', 'error');
+      return;
+    }
+    const card = document.getElementById('trkRvCardBrand');
+    const btn = card ? card.querySelector('button.btn-primary') : null;
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...'; }
+    const data = {
+      name: customerName || 'عميل',
+      city: city.trim(),
+      rating,
+      text: text.trim(),
+      review_type: 'brand',
+      order_number: orderNum,
+      verified_buyer: true,
+      pending: true,
+      published: false,
+      created_at: new Date().toISOString()
+    };
+    try {
+      await NanoStore.saveTestimonial(data);
+      if (card) {
+        card.innerHTML = `
+          <div class="trk-review-thanks">
+            <i class="fas fa-heart"></i>
+            شكراً جزيلاً على تقييمك لـ SLIMNESS & BEAUTY TECHNOLOGIES <br>
+            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة</span>
+          </div>`;
+      }
+    } catch (e) {
+      console.error(e);
+      toast((e && e.message_ar) || 'تعذر إرسال التقييم', 'error');
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال تقييم البراند'; }
+    }
+  };
+
+  window.resetTrack = function() {
+    try { if (window._trackPoll) clearInterval(window._trackPoll); } catch(e) {}
+    window._trackPoll = null;
+    currentOrder = null;
+    _trackedOrderNumber = null;
+    _trackedPassword = '';
+    _lastShownStatus = null;
+    _lastShownPayment = null;
+    $('trackForm').classList.remove('hidden');
+    $('trackResult').classList.add('hidden');
+    $('trkOrderNum').value = '';
+    $('trkPwd').value = '';
+    window.scrollTo({top:0, behavior:'smooth'});
+  };
+
+  // Return form
+  let _trkRetImages = [];
+  function renderTrkRetImagesGrid() {
+    const grid = $('trkRetImagesGrid');
+    if (!grid) return;
+    grid.innerHTML = _trkRetImages.map((url, idx) => `
+      <div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:2px solid var(--border-2);background:var(--bg, #F4F8FA);">
+        <img src="${escapeHtml(mediaUrl(url))}" style="width:100%;height:100%;object-fit:cover;" alt="">
+        <button type="button" onclick="removeTrkReturnImage(${idx})" style="position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:#dc2626;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);" title="حذف">
+          <i class="fas fa-times" style="font-size:0.8rem;"></i>
+        </button>
+      </div>`).join('');
+    const btn = $('trkRetAddImageBtn');
+    if (btn) btn.style.display = _trkRetImages.length >= 3 ? 'none' : '';
+  }
+  function compressImage(file, maxDim=1400, quality=0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const r = Math.min(maxDim/width, maxDim/height);
+            width = Math.round(width*r);
+            height = Math.round(height*r);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0,0,width,height);
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  window.handleTrkReturnImage = async function(ev) {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (_trkRetImages.length >= 3) { toast('الحد الأقصى 3 صور', 'error'); ev.target.value = ''; return; }
+    if (f.size > 8*1024*1024) { toast('الصورة كبيرة جداً (الحد الأقصى 8 ميجا)', 'error'); ev.target.value = ''; return; }
+    toast('جاري رفع الصورة...', 'info');
+    try {
+      const dataUrl = await compressImage(f, 1400, 0.82);
+      let finalUrl = dataUrl;
+      if (window.RodySupabase && window.RodySupabase.isReady && window.RodySupabase.isReady()) {
+        try { finalUrl = await window.RodySupabase.uploadDataUrl(dataUrl, 'returns'); }
+        catch (e) { console.warn('Supabase upload failed:', e); }
+      }
+      _trkRetImages.push(finalUrl);
+      renderTrkRetImagesGrid();
+      toast('تم رفع الصورة ');
+    } catch (e) {
+      console.error(e);
+      toast('فشل رفع الصورة', 'error');
+    } finally {
+      ev.target.value = '';
+    }
+  };
+  window.removeTrkReturnImage = function(idx) {
+    _trkRetImages.splice(idx, 1);
+    renderTrkRetImagesGrid();
+  };
+  window.openReturnForm = function() {
+    if (!currentOrder) return;
+    _trkRetImages = [];
+    renderTrkRetImagesGrid();
+    const elig = NanoStore.checkReturnEligibility(currentOrder);
+    const eligBox = $('returnEligibilityBox');
+    if (eligBox) {
+      eligBox.innerHTML = `<div style="background:rgba(255,255,255,0.7);padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:0.88rem;">
+        <span class="return-days-pill ${elig.daysLeft<=2?'expired':''}"><i class="fas fa-clock"></i> متبقي <strong>${elig.daysLeft}</strong> من ${elig.windowDays||7} يوم على الاسترجاع</span>
+        <div style="margin-top:8px;color:var(--text-2);">رقم الأوردر: <strong>${escapeHtml(currentOrder.order_number)}</strong> · الإجمالي: <strong>${fmtMoney(currentOrder.total_amount||currentOrder.total||0)}</strong></div>
+      </div>`;
+    }
+    $('returnFormBox').classList.remove('hidden');
+    $('returnFormBox').scrollIntoView({behavior:'smooth', block:'center'});
+  };
+  window.submitReturnRequest = async function() {
+    const reason = ($('retReason').value || '').trim();
+    if (!reason || reason.length < 8) { toast('اكتب السبب بشكل واضح (8 حروف على الأقل)', 'error'); return; }
+    if (!currentOrder) return;
+    const btn = $('retSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+    try {
+      const elig = NanoStore.checkReturnEligibility(currentOrder);
+      if (!elig.eligible) { toast('غير مسموح: ' + elig.reason, 'error'); return; }
+      await NanoStore.submitReturn({
+        order_number: currentOrder.order_number,
+        order_password: currentOrder.order_password,
+        customer_name: currentOrder.full_name,
+        customer_phone: currentOrder.phone,
+        customer_email: currentOrder.email || '',
+        reason,
+        items: currentOrder.items || [],
+        total_amount: currentOrder.total_amount || currentOrder.total || 0,
+        product_images: _trkRetImages.slice(),
+        _order_doc_id: currentOrder._docId
+      });
+      toast('✅ تم إرسال طلب الاسترجاع. هنراجعه ونرد عليك قريباً.');
+      $('returnFormBox').classList.add('hidden');
+      $('retReason').value = '';
+      const refreshed = await NanoStore.findOrderByNumber(currentOrder.order_number, currentOrder.order_password);
+      if (refreshed && !refreshed.error) {
+        currentOrder = refreshed;
+        renderOrder(refreshed);
+      }
+    } catch (e) {
+      toast('فشل: ' + (e.message || 'حاول تاني'), 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال طلب الاسترجاع';
+    }
+  };
+
+  const params = new URLSearchParams(location.search);
+  document.addEventListener('DOMContentLoaded', () => {
+    const o = params.get('order');
+    const p = params.get('pwd');
+    if (o) $('trkOrderNum').value = o.toUpperCase();
+    if (p) $('trkPwd').value = p;
+    if (o && p) setTimeout(searchOrder, 250);
+    const yr = $('year'); if (yr) yr.textContent = new Date().getFullYear();
+
+    // ✅ تطبيق branding (لوجو/اسم المتجر) من الإعدادات
+    function applyBranding() {
+      try {
+        const s = NanoStore.getSettings() || {};
+        const brand = s.brand || {};
+        document.querySelectorAll('[data-bind="brand.name_ar"]').forEach(el => { if (brand.name_ar) el.textContent = brand.name_ar; });
+        document.querySelectorAll('[data-bind="brand.logo"]').forEach(el => {
+          if (el.tagName === 'IMG' && brand.logo) {
+            el.src = brand.logo;
+            el.style.visibility = '';
+          }
+        });
+      } catch(e) {}
+    }
+    applyBranding();
+    document.addEventListener('rody:settings-updated', applyBranding);
+    document.addEventListener('rody:store-ready', applyBranding);
+  });
+})();
+</script>
+</body>
+</html>

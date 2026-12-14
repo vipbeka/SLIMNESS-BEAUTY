@@ -1,0 +1,384 @@
+/* =====================================================================
+   SLIMNESS & BEAUTY TECHNOLOGIES — Brand Overrides (Navy & Teal layer)
+   طبقة نهائية لهوية الكحلي + التركواز (ألوان لوجو TSB)
+   ===================================================================== */
+
+/* ====== Top Announce Bar - Black with Gold text ====== */
+.top-announce {
+  background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 50%, var(--navy-dark) 100%) !important;
+  color: var(--accent-warm) !important;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35) !important;
+  letter-spacing: 0.3px;
+}
+.top-announce strong { color: var(--brand-light) !important; }
+.top-announce i { color: var(--accent-warm) !important; }
+
+/* ====== Ticker Bar ====== */
+.ticker-bar {
+  background: linear-gradient(90deg, var(--bg), var(--bg-2), var(--bg)) !important;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+.ticker-bar i { color: var(--accent-dark) !important; }
+
+/* ====== Nav Header ====== */
+.site-header,
+.nav-container {
+  background: rgba(var(--light-rgb), 0.96) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+.nav-brand-logo {
+  background: #fff !important;
+  padding: 6px !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  box-shadow: 0 4px 14px rgba(var(--deep-rgb), 0.10);
+}
+.nav-brand-name,
+.nav-brand strong,
+.nav-brand-title {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-3) 40%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+.nav-brand-tag { color: var(--accent-dark) !important; letter-spacing: 0.8px; font-weight: 600; }
+.nav-link { color: var(--text) !important; font-weight: 700; }
+.nav-link:hover, .nav-link.active { color: var(--accent-dark) !important; }
+.nav-icon {
+  background: #fff !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.35) !important;
+  color: var(--text) !important;
+}
+.nav-icon:hover {
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent)) !important;
+  color: var(--navy-dark) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.35);
+}
+.nav-badge {
+  background: var(--navy) !important;
+  color: var(--accent-warm) !important;
+  border: 1px solid var(--accent) !important;
+}
+
+/* ====== Buttons ====== */
+.btn-primary,
+.btn.primary,
+button.btn-primary {
+  background: linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 55%, var(--navy-dark) 100%) !important;
+  color: var(--brand-light) !important;
+  border: 1px solid var(--accent) !important;
+  box-shadow: 0 10px 26px rgba(var(--deep-rgb), 0.28);
+  letter-spacing: 0.5px;
+}
+.btn-primary:hover,
+.btn.primary:hover {
+  background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent) 55%, var(--accent-dark) 100%) !important;
+  color: var(--navy-dark) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(var(--accent-rgb), 0.42);
+}
+.btn-secondary,
+.btn.secondary,
+button.btn-secondary {
+  background: #fff !important;
+  color: var(--text) !important;
+  border: 1.5px solid var(--accent) !important;
+}
+.btn-secondary:hover,
+.btn.secondary:hover {
+  background: var(--bg) !important;
+  color: var(--accent-dark) !important;
+  border-color: var(--accent-dark) !important;
+}
+
+/* ====== Hero ====== */
+
+.grad {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-warm) 40%, var(--accent-dark) 100%) !important;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ====== Section titles ====== */
+.section-title,
+.section-heading h2,
+h2.section-h {
+  color: var(--navy-dark) !important;
+}
+.section-eyebrow {
+  color: var(--accent-warm) !important;
+  letter-spacing: 2px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ====== Cards ====== */
+.card,
+.product-card,
+.category-card,
+.why-card {
+  background: #fff !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.22) !important;
+  box-shadow: 0 4px 18px rgba(var(--deep-rgb), 0.06);
+  transition: all 0.35s ease;
+}
+.card:hover,
+.product-card:hover,
+.category-card:hover,
+.why-card:hover {
+  border-color: var(--accent) !important;
+  box-shadow: 0 20px 44px rgba(var(--deep-rgb), 0.18);
+  transform: translateY(-4px);
+}
+.product-card .price,
+.product-price {
+  color: var(--text) !important;
+  font-weight: 900;
+}
+.product-card .price-old,
+.product-price-old { color: var(--text-muted) !important; }
+
+.badge, .product-badge {
+  background: linear-gradient(135deg, var(--accent-dark), var(--navy)) !important;
+  color: #fff !important;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.badge-new {
+  background: linear-gradient(135deg, var(--navy), var(--navy-2)) !important;
+  color: var(--accent-warm) !important;
+}
+
+/* Icons inside why-cards */
+.why-card .icon,
+.why-card i {
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent)) !important;
+  color: var(--navy-dark) !important;
+  border: 1px solid var(--accent-dark);
+}
+
+/* ====== Category chips ====== */
+.category-chip,
+.cat-chip {
+  background: #fff !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.35) !important;
+}
+.category-chip.active,
+.cat-chip.active,
+.category-chip:hover,
+.cat-chip:hover {
+  background: linear-gradient(135deg, var(--navy), var(--navy-dark)) !important;
+  color: var(--accent-warm) !important;
+  border-color: var(--accent) !important;
+}
+
+/* ====== CTA Banner ====== */
+.cta-banner,
+.cta-section {
+  background:
+    radial-gradient(ellipse 60% 80% at 85% 0%, rgba(var(--accent-rgb), 0.35), transparent 60%),
+    linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 55%, var(--brand-dark) 100%) !important;
+  color: var(--brand-light) !important;
+  border: 1px solid var(--accent);
+}
+.cta-banner h2,
+.cta-banner p { color: var(--brand-light) !important; }
+.cta-banner .grad {
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent)) !important;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ====== Footer ====== */
+.site-footer,
+footer.site-footer {
+  background: linear-gradient(180deg, var(--navy-dark) 0%, var(--brand-deep) 100%) !important;
+  color: var(--accent-warm) !important;
+  border-top: 2px solid var(--accent);
+}
+.site-footer h3,
+.site-footer h4 { color: var(--accent-warm) !important; }
+.site-footer a { color: var(--brand-light) !important; }
+.site-footer a:hover { color: var(--accent-warm) !important; }
+.site-footer .social-link {
+  background: rgba(var(--accent-rgb), 0.10) !important;
+  border: 1px solid var(--accent) !important;
+  color: var(--accent-warm) !important;
+}
+.site-footer .social-link:hover {
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent)) !important;
+  color: var(--navy-dark) !important;
+}
+.site-footer .footer-bottom {
+  border-top: 1px solid rgba(var(--accent-rgb), 0.25);
+  color: var(--accent-warm) !important;
+}
+
+/* ====== Modals ====== */
+.modal-content,
+.modal-inner {
+  background: #fff !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.35) !important;
+  box-shadow: 0 30px 90px rgba(var(--deep-rgb), 0.35);
+}
+.modal-header {
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+  color: var(--navy-dark);
+}
+.modal-close {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.42) !important;
+}
+.modal-close:hover {
+  background: var(--navy) !important;
+  color: var(--accent-warm) !important;
+}
+
+/* ====== Inputs ====== */
+input, select, textarea {
+  border: 1.5px solid rgba(var(--accent-rgb), 0.35) !important;
+  background: #fff !important;
+  color: var(--text) !important;
+  transition: all 0.2s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22) !important;
+}
+
+/* ====== WhatsApp Float ====== */
+.whatsapp-float, #whatsappFloat {
+  box-shadow: 0 10px 30px rgba(37, 211, 102, 0.42), 0 0 0 3px rgba(var(--accent-rgb), 0.28) !important;
+}
+
+/* ====== Testimonials ====== */
+.testimonial-card {
+  background: linear-gradient(160deg, #fff 0%, var(--bg) 100%) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.28) !important;
+  border-top: 3px solid var(--accent) !important;
+}
+.testimonial-card .stars i,
+.rating i { color: var(--accent-dark) !important; }
+
+/* ====== Announce dot / scroll pill ====== */
+.scroll-top,
+.back-to-top {
+  background: linear-gradient(135deg, var(--navy), var(--navy-dark)) !important;
+  color: var(--accent-warm) !important;
+  border: 1px solid var(--accent) !important;
+}
+
+/* ====== Selection ====== */
+::selection {
+  background: var(--accent);
+  color: var(--navy-dark);
+}
+
+/* ====== Scrollbar ====== */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--accent-warm), var(--accent));
+}
+
+/* ====== Admin sidebar overrides ====== */
+.sidebar,
+.admin-sidebar {
+  background: linear-gradient(180deg, var(--navy-dark) 0%, var(--navy) 100%) !important;
+  color: var(--accent-warm) !important;
+  border-right: 1px solid rgba(var(--accent-rgb), 0.28);
+}
+.sidebar-brand,
+.admin-sidebar .brand {
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+.sidebar-brand strong,
+.admin-sidebar .brand strong { color: var(--accent-warm) !important; }
+.sidebar-brand span,
+.admin-sidebar .brand span { color: var(--accent-warm) !important; }
+.sidebar-link,
+.admin-sidebar .nav-link {
+  color: var(--accent-warm) !important;
+  border-radius: 10px;
+  transition: all 0.2s;
+}
+.sidebar-link:hover,
+.admin-sidebar .nav-link:hover,
+.sidebar-link.active,
+.admin-sidebar .nav-link.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.08)) !important;
+  color: var(--brand-light) !important;
+  border-right: 3px solid var(--accent);
+}
+.sidebar-link i,
+.admin-sidebar .nav-link i {
+  color: var(--accent-warm) !important;
+}
+.sidebar-section-label {
+  color: var(--accent-warm) !important;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+}
+
+/* Admin top bar */
+.admin-topbar,
+.admin-header {
+  background: #fff !important;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+  color: var(--text) !important;
+}
+
+/* Admin stat cards */
+.stat-card {
+  background: linear-gradient(160deg, #fff 0%, var(--bg) 100%) !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.25) !important;
+  border-top: 3px solid var(--accent) !important;
+  border-radius: 16px !important;
+}
+.stat-card .stat-value { color: var(--navy-dark) !important; font-weight: 900; }
+.stat-card .stat-label { color: var(--accent-dark) !important; letter-spacing: 0.8px; }
+.stat-card .stat-icon {
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent)) !important;
+  color: var(--navy-dark) !important;
+}
+
+/* Login page */
+.login-card {
+  background: #fff !important;
+  border: 1px solid rgba(var(--accent-rgb), 0.42) !important;
+  border-top: 4px solid var(--accent) !important;
+  box-shadow: 0 30px 80px rgba(var(--deep-rgb), 0.28);
+}
+.login-icon {
+  background: linear-gradient(135deg, var(--navy), var(--navy-dark)) !important;
+  color: var(--accent-warm) !important;
+  border: 2px solid var(--accent) !important;
+}
+
+/* ====== Announce marquee gold accent ====== */
+@keyframes rody-shine {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.rody-shine {
+  background: linear-gradient(90deg, var(--accent) 0%, var(--brand-light) 50%, var(--accent) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rody-shine 3.5s linear infinite;
+}

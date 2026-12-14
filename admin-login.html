@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم SLIMNESS & BEAUTY TECHNOLOGIES — تسجيل الدخول</title>
+<meta name="theme-color" content="#12284F">
+<script src="js/site-config.js?v=7776bc5a8f"></script>
+<!-- local-only admin preview (remove with js/admin-preview.js) -->
+<script src="js/admin-preview.js?v=d3d15b725b" data-page="login"></script>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css?v=291cdd473c">
+  <link rel="stylesheet" href="css/rody-luxe.css?v=505bdd252e">
+<style>
+  body {
+    font-family: 'Noto Sans Arabic', sans-serif;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(var(--accent-rgb, 15,155,168), 0.18), transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(var(--accent-rgb, 15,155,168), 0.18), transparent 50%),
+      linear-gradient(135deg, var(--bg, #F4F8FA) 0%, #E3F4F6 100%);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-wrap {
+    width: 100%;
+    max-width: 480px;
+  }
+  .login-card {
+    background: rgba(255,255,255,0.96);
+    border: 1px solid rgba(var(--accent-rgb, 15,155,168), 0.18);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(var(--accent-rgb, 15,155,168), 0.18);
+    padding: 36px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(var(--accent-rgb, 15,155,168), 0.35), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .login-card::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: -50px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(var(--accent-rgb, 15,155,168), 0.20), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .login-head { text-align: center; margin-bottom: 28px; position: relative; z-index: 1; }
+  .login-icon {
+    width: 84px; height: 84px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg,var(--accent-warm, #3FB8C2) 0%,var(--accent, #0F9BA8) 50%,var(--navy, #12284F) 100%);
+    border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 2.2rem;
+    box-shadow: 0 18px 38px rgba(var(--accent-rgb, 15,155,168), 0.32);
+  }
+  .login-title {
+    font-size: 1.7rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--accent, #0F9BA8), var(--navy, #12284F));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .login-sub { color: var(--accent-dark, #0A7480); font-size: 0.95rem; }
+  .form-group { margin-bottom: 16px; position: relative; z-index: 1; }
+  .form-label { display:block; font-weight:800; margin-bottom:6px; color:var(--navy-dark, #0B1A36); font-size:0.92rem; }
+  .form-input {
+    width: 100%; padding: 12px 14px;
+    border: 2px solid var(--brand-light, #E3F4F6);
+    border-radius: 14px;
+    font-family: inherit; font-size: 0.98rem;
+    background: #fff;
+    transition: all 0.2s;
+  }
+  .form-input:focus {
+    border-color: var(--accent, #0F9BA8);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(var(--accent-rgb, 15,155,168), 0.15);
+  }
+  .pwd-wrap { position: relative; }
+  .pwd-toggle {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--navy-2, #1C3766); cursor: pointer; padding: 6px;
+  }
+  .btn-login {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--navy-2, #1C3766) 0%, var(--navy, #12284F) 50%, var(--navy-dark, #0B1A36) 100%);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 1.05rem;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(var(--accent-rgb, 15,155,168), 0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative; z-index: 1;
+  }
+  .btn-login:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(var(--accent-rgb, 15,155,168), 0.4); }
+  .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+  .alert {
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    position: relative; z-index: 1;
+  }
+  .alert-error {
+    background: #fdecec;
+    color: var(--navy-2, #1C3766);
+    border: 1px solid #f5c6cb;
+  }
+  .alert-success {
+    background: #edfaf1;
+    color: #1a7a3a;
+    border: 1px solid #bfe6c9;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="login-icon" style="background:#fff;padding:6px;"><img src="assets/logo-transparent.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
+      <div class="login-title">لوحة التحكم</div>
+      <div class="login-sub" dir="ltr">SLIMNESS &amp; BEAUTY TECHNOLOGIES · Control Center</div>
+    </div>
+
+    <div id="connStatus" class="alert alert-error hidden"></div>
+
+    <div class="form-group">
+      <label class="form-label">الإيميل</label>
+      <input type="email" id="email" class="form-input" placeholder="admin@example.com" autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">كلمة السر</label>
+      <div class="pwd-wrap">
+        <input type="password" id="password" class="form-input" placeholder="••••••" autocomplete="current-password">
+        <button class="pwd-toggle" type="button" onclick="togglePwd()">
+          <i class="fas fa-eye" id="pwdIcon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="errBox" class="alert alert-error hidden"></div>
+    <div id="okBox"  class="alert alert-success hidden"></div>
+
+    <button class="btn-login" id="btnLogin" onclick="doLogin()">
+      <i class="fas fa-right-to-bracket"></i>
+      دخول
+    </button>
+
+    <div style="text-align:center; margin-top:18px; position:relative; z-index:1;">
+      <a href="#" id="forgotLink" onclick="forgotPassword(event)" style="color:var(--navy-2, #1C3766); font-size:0.92rem; text-decoration:none; font-weight:700;">
+        <i class="fas fa-key"></i> نسيت كلمة السر؟
+      </a>
+    </div>
+
+    <div style="text-align:center; margin-top:20px; position:relative; z-index:1;">
+      <a href="index.html" style="color:var(--navy-2, #1C3766); font-size:0.88rem; text-decoration:none;">
+        <i class="fas fa-arrow-right"></i> رجوع للموقع
+      </a>
+    </div>
+  </div>
+</div>
+
+
+<script defer src="js/supabase-init-v7.js?v=8f63c85712"></script>
+<script defer src="js/data.js?v=f0720cddce"></script>
+<script defer src="js/store.js?v=e5ff3f7013"></script>
+
+<script>
+function togglePwd() {
+  const inp = document.getElementById('password');
+  const ic  = document.getElementById('pwdIcon');
+  if (inp.type === 'password') { inp.type = 'text'; ic.classList.replace('fa-eye','fa-eye-slash'); }
+  else { inp.type = 'password'; ic.classList.replace('fa-eye-slash','fa-eye'); }
+}
+
+function showErr(msg) {
+  const b = document.getElementById('errBox');
+  b.textContent = msg;
+  b.classList.remove('hidden');
+  setTimeout(() => b.classList.add('hidden'), 5000);
+}
+function showOk(msg) {
+  const b = document.getElementById('okBox');
+  b.textContent = msg;
+  b.classList.remove('hidden');
+}
+
+async function doLogin() {
+  const email = document.getElementById('email').value.trim();
+  const pwd   = document.getElementById('password').value;
+  if (!email || !pwd) { showErr('اكتب الإيميل وكلمة السر'); return; }
+
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الدخول...';
+
+  try {
+    if (!window.NanoStore || !window.NanoStore.isReady()) {
+      await new Promise(r => setTimeout(r, 800));
+    }
+    const ok = await window.NanoStore.login(email, pwd);
+    if (ok) {
+      showOk('تم الدخول بنجاح — جاري التحويل...');
+      setTimeout(() => location.href = 'admin.html', 700);
+    } else {
+      showErr('الإيميل أو كلمة السر غلط');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> دخول';
+    }
+  } catch (err) {
+    console.error(err);
+    showErr((err && err.message_ar) || 'حصلت مشكلة — جرّب تاني');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> دخول';
+  }
+}
+
+async function forgotPassword(ev) {
+  ev.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  if (!email) { showErr('اكتب الإيميل الأول'); return; }
+  try {
+    if (window.NanoStore && typeof window.NanoStore.requestPasswordReset === 'function') {
+      const r = await window.NanoStore.requestPasswordReset(email);
+      if (r && r.ok) {
+        showOk('تم إرسال رابط إعادة تعيين كلمة السر — راجع الإيميل');
+      } else {
+        showErr((r && r.error) || 'الإيميل ده مش مسجل كأدمن');
+      }
+    }
+  } catch (err) {
+    console.error(err);
+    showErr((err && (err.message_ar || err.message)) || 'حصلت مشكلة — جرّب تاني');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // SBT: لو Supabase لسه مش متظبط في js/site-config.js، وضّح ده بدل ما الدخول يفشل
+  if (!window.SBT_SUPABASE_CONFIGURED) {
+    const cs = document.getElementById('connStatus');
+    if (cs) {
+      cs.textContent = 'لوحة التحكم لسه مش متوصلة بقاعدة البيانات. الدخول هيشتغل بعد ضبط Supabase في js/site-config.js.';
+      cs.classList.remove('hidden');
+    }
+  }
+  let tries = 0;
+  while (tries < 30 && (!window.NanoStore || !window.NanoStore.isReady())) {
+    await new Promise(r => setTimeout(r, 200));
+    tries++;
+  }
+  if (window.NanoStore && window.NanoStore.isLoggedIn && window.NanoStore.isLoggedIn()) {
+    location.href = 'admin.html';
+  }
+});
+
+document.getElementById('password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doLogin();
+});
+</script>
+</body>
+</html>
