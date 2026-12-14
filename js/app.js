@@ -547,6 +547,8 @@ window.SBT_setImgSrc = function (el, url) {
   function renderCategoriesGrid() {
     const el = $('categoriesGrid');
     if (!el) return;
+    const sec = $('categoriesSection');
+    if (sec) sec.style.display = CATEGORIES.length ? '' : 'none';
     const counts = {};
     PRODUCTS.forEach(p => { const k = p.category_id || ''; counts[k] = (counts[k] || 0) + 1; });
     el.innerHTML = CATEGORIES.map(c => {
@@ -627,7 +629,14 @@ window.SBT_setImgSrc = function (el, url) {
 
     if (!list.length) {
       grid.classList.add('hidden');
-      if (empty) empty.classList.remove('hidden');
+      if (empty) {
+        const storeEmpty = !PRODUCTS.length;
+        const ep = empty.querySelector('p'), es = empty.querySelector('span'), ei = empty.querySelector('i');
+        if (ep) ep.textContent = storeEmpty ? 'المنتجات هتنزل قريب' : 'مفيش منتجات تطابق البحث';
+        if (es) es.textContent = storeEmpty ? 'لو بتدور على جهاز معين كلمنا على واتساب وهنساعدك' : 'جرّب تغيّر الفلاتر أو تبحث بكلمة تانية';
+        if (ei) ei.className = storeEmpty ? 'fas fa-box-open' : 'fas fa-magnifying-glass';
+        empty.classList.remove('hidden');
+      }
       if (count) count.classList.add('hidden');
       return;
     }
@@ -2490,7 +2499,7 @@ window.SBT_setImgSrc = function (el, url) {
       } else {
         document.body.classList.remove('shop-closed');
         // رجّع الأقسام
-        if (catSection) catSection.style.display = '';
+        if (catSection) catSection.style.display = CATEGORIES.length ? '' : 'none';
         if (shopSection) {
           shopSection.style.display = '';
           const container = shopSection.querySelector('.container');

@@ -616,7 +616,7 @@
 
   // ===== Init from cache + defaults =====
   // تغيير النسخة يمسح بيانات الإصدارات القديمة التي كانت تسبب ظهور محتوى سابق.
-  const CACHE_VERSION = '2026-12-14-sbt-1';
+  const CACHE_VERSION = '2026-12-14-sbt-2';
   try {
     if (localStorage.getItem('rody_cache_version') !== CACHE_VERSION) {
       [KEYS.CATEGORIES, KEYS.PRODUCTS, KEYS.SETTINGS, KEYS.TESTIMONIALS, KEYS.COUPONS, KEYS.RETURNS]
