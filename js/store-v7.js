@@ -415,6 +415,53 @@
     }
   }
 
+  // ===== Admin helpers for the column tables (checkout_drafts, maintenance_requests) =====
+  const SETUP_SQL_FILE = 'supabase/abandoned-carts-and-maintenance.sql';
+  function tableError(error) {
+    const msg = String((error && (error.message || error.details)) || '');
+    const missing = error && (error.code === '42P01' || error.code === 'PGRST205' || error.code === 'PGRST204' ||
+      /could not find the table|does not exist|schema cache/i.test(msg));
+    const e = new Error(msg || 'DB_ERROR');
+    e.code = missing ? 'TABLE_MISSING' : (error && error.code) || 'DB_ERROR';
+    e.message_ar = missing
+      ? 'الجدول ده لسه مش موجود في قاعدة البيانات. شغّل ملف ' + SETUP_SQL_FILE + ' في Supabase (SQL Editor) مرة واحدة.'
+      : 'حصلت مشكلة في قاعدة البيانات: ' + (msg || 'خطأ غير معروف');
+    return e;
+  }
+  function requireAdminDb(kind) {
+    requireDb(kind);
+    if (!sbReady()) {
+      const e = new Error('SUPABASE_NOT_READY');
+      e.message_ar = 'قاعدة البيانات لسه بتحمّل، جرّب تاني بعد ثواني.';
+      throw e;
+    }
+  }
+  function pick(obj, keys) {
+    const out = {};
+    keys.forEach(k => { if (obj && Object.prototype.hasOwnProperty.call(obj, k)) out[k] = obj[k]; });
+    return out;
+  }
+  async function adminList(table, orderCol) {
+    requireAdminDb(table);
+    const { data, error } = await sb().from(table).select('*').order(orderCol, { ascending: false }).limit(1000);
+    if (error) throw tableError(error);
+    return data || [];
+  }
+  async function adminUpdate(table, id, patch) {
+    requireAdminDb(table);
+    if (!id || !Object.keys(patch).length) return null;
+    const { data, error } = await sb().from(table).update(patch).eq('id', id).select('*').maybeSingle();
+    if (error) throw tableError(error);
+    return data;
+  }
+  async function adminDelete(table, id) {
+    requireAdminDb(table);
+    if (!id) return false;
+    const { error } = await sb().from(table).delete().eq('id', id);
+    if (error) throw tableError(error);
+    return true;
+  }
+
   // ===== Mapping helpers (Supabase row <-> client format) =====
   // كل صف بيتخزن في عمود data من نوع jsonb + id text PK
   function rowToItem(row) {
@@ -734,6 +781,46 @@
     isOnline() { return !isOffline() && sbReady(); },
     isConfigured() { return !isOffline(); },
     offlineMessage() { return OFFLINE_MSG; },
+
+    // ===== 🛒 Abandoned checkouts (table checkout_drafts) =====
+    // Storefront: best-effort save of what the customer typed in checkout
+    // (phone / email / name / governorate + cart). fetch + keepalive so the
+    // last save still goes out when the tab closes. Never throws.
+    saveCheckoutDraft(id, data) {
+      if (isOffline() || !id || !data) return Promise.resolve(false);
+      const cfg = window.RODY_SUPABASE_CONFIG || {};
+      const base = String(cfg.url || '').replace(/\/$/, '');
+      if (!base || !cfg.anonKey) return Promise.resolve(false);
+      try {
+        return fetch(base + '/rest/v1/rpc/sbt_save_checkout_draft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+          body: JSON.stringify({ p_id: id, p_data: data }),
+          keepalive: true
+        }).then(r => r.ok).catch(() => false);
+      } catch (e) { return Promise.resolve(false); }
+    },
+    // Admin
+    async getCheckoutDrafts() {
+      return adminList('checkout_drafts', 'updated_at');
+    },
+    async updateCheckoutDraft(id, patch) {
+      return adminUpdate('checkout_drafts', id, pick(patch, ['status', 'admin_note', 'contacted_at']));
+    },
+    async deleteCheckoutDraft(id) {
+      return adminDelete('checkout_drafts', id);
+    },
+
+    // ===== 🔧 Maintenance requests (table maintenance_requests, form on /warranty) =====
+    async getMaintenanceRequests() {
+      return adminList('maintenance_requests', 'created_at');
+    },
+    async updateMaintenanceRequest(id, patch) {
+      return adminUpdate('maintenance_requests', id, pick(patch, ['status', 'admin_note']));
+    },
+    async deleteMaintenanceRequest(id) {
+      return adminDelete('maintenance_requests', id);
+    },
 
     // ===== Settings =====
     async saveSettings(partial) {

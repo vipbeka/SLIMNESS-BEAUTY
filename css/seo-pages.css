@@ -110,6 +110,9 @@
 .pp-specs tr:last-child th, .pp-specs tr:last-child td { border-bottom: 0; }
 .pp-specs th { width: 34%; background: var(--bg); color: var(--text-2); font-weight: 800; }
 .pp-specs td { color: var(--text); font-weight: 600; }
+.pp-warranty-link { margin: 12px 4px 0; font-size: 0.92rem; }
+.pp-warranty-link a { color: var(--accent-dark); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.pp-warranty-link a:hover { color: var(--brand); }
 
 .seo-grid { margin-top: 6px; }
 .seo-grid .seo-card-link, .seo-catalog .seo-card-link { display: block; color: inherit; text-decoration: none; height: 100%; }
@@ -142,4 +145,90 @@
   .pp-perks { grid-template-columns: 1fr; }
   .pp-buy .pp-qty { flex: 1 1 100%; justify-content: space-between; }
   .pp-qty input { flex: 1; }
+}
+
+/* ---------- /warranty — الضمان والصيانة ---------- */
+.wr-page { max-width: 980px; }
+.wr-hero { margin: 6px 0 26px; }
+.wr-hero .eyebrow {
+  display: inline-block; font-size: 0.84rem; font-weight: 800; color: var(--accent-dark);
+  background: rgba(var(--accent-rgb), 0.10); border: 1px solid rgba(var(--accent-rgb), 0.22);
+  padding: 6px 16px; border-radius: 99px;
+}
+.wr-title { margin: 12px 0 10px; font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 900; color: var(--brand); line-height: 1.4; }
+.wr-lead { margin: 0 0 18px; max-width: 760px; color: var(--text-2); line-height: 1.95; font-size: 1.02rem; }
+.wr-duration {
+  display: inline-flex; align-items: center; gap: 14px; max-width: 100%;
+  padding: 14px 18px; border-radius: 18px; background: #FFFFFF;
+  border: 1px solid rgba(var(--accent-rgb), 0.22); box-shadow: 0 10px 26px rgba(var(--brand-rgb), 0.06);
+}
+.wr-duration > i {
+  flex: 0 0 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: rgba(var(--accent-rgb), 0.12); color: var(--accent-dark); font-size: 1.3rem;
+}
+.wr-duration span { display: block; font-size: 0.82rem; font-weight: 800; color: var(--text-3); }
+.wr-duration strong { display: block; font-size: 1.08rem; font-weight: 900; color: var(--brand); line-height: 1.6; }
+
+.wr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 30px; }
+.wr-grid:has(> .wr-card[hidden]) { grid-template-columns: minmax(0, 1fr); }   /* one list only → full width */
+.wr-card { background: #FFFFFF; border: 1px solid rgba(var(--accent-rgb), 0.16); border-radius: 20px; padding: 20px 22px; }
+.wr-card[hidden], .wr-steps-sec[hidden], .wr-note[hidden], .wr-status[hidden] { display: none; }
+.wr-card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.15rem; font-weight: 900; color: var(--brand); }
+.wr-yes h2 i { color: #17734B; }
+.wr-no h2 i { color: #A93226; }
+.wr-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.wr-card li { position: relative; padding-inline-start: 24px; line-height: 1.85; color: var(--text-2); font-weight: 600; }
+.wr-card li::before { content: ''; position: absolute; inset-inline-start: 4px; top: 0.75em; width: 9px; height: 9px; border-radius: 50%; }
+.wr-yes li::before { background: #1E8A5A; }
+.wr-no li::before { background: #C0392B; }
+
+.wr-steps-sec { margin-bottom: 22px; }
+.wr-steps-sec h2, .wr-form-sec h2 { margin: 0 0 14px; font-size: clamp(1.2rem, 2.4vw, 1.5rem); font-weight: 900; color: var(--brand); }
+.wr-steps { list-style: none; counter-reset: wr-step; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wr-steps li {
+  counter-increment: wr-step; display: flex; align-items: flex-start; gap: 14px;
+  background: #FFFFFF; border: 1px solid rgba(var(--accent-rgb), 0.16); border-radius: 16px;
+  padding: 14px 16px; line-height: 1.85; color: var(--text-2); font-weight: 600;
+}
+.wr-steps li::before {
+  content: counter(wr-step, arabic-indic); flex: 0 0 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--brand); color: #FFFFFF; font-weight: 900;
+}
+.wr-note {
+  display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; padding: 12px 16px; border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.08); color: var(--text-2); font-weight: 700; line-height: 1.8;
+}
+.wr-note i { color: var(--accent-dark); }
+
+.wr-form-sec {
+  margin-top: 36px; padding: 24px; background: #FFFFFF; border-radius: 22px;
+  border: 1px solid rgba(var(--accent-rgb), 0.2); box-shadow: 0 14px 34px rgba(var(--brand-rgb), 0.06);
+  scroll-margin-top: calc(var(--nav-h, 88px) + 16px);
+}
+.wr-form-intro { margin: -6px 0 16px; color: var(--text-2); line-height: 1.8; }
+.wr-form { display: grid; gap: 14px; position: relative; }
+.wr-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.wr-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.92rem; color: var(--text-2); }
+.wr-field b { color: #B42318; }
+.wr-field small { color: var(--text-3); font-weight: 700; }
+.wr-field .form-input, .wr-field .form-textarea { width: 100%; }
+.wr-field .form-textarea { resize: vertical; min-height: 120px; line-height: 1.8; }
+.wr-field [aria-invalid="true"] { border-color: #B42318; box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12); }
+/* honeypot: visually hidden without an offset (a big negative left widens an RTL page) */
+.wr-hp { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.wr-privacy { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: 0.84rem; color: var(--text-3); }
+.wr-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.wr-actions .btn { flex: 1 1 200px; min-height: 48px; justify-content: center; }
+.wr-status { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; font-weight: 700; line-height: 1.8; }
+.wr-status > i { font-size: 1.3rem; margin-top: 4px; }
+.wr-status strong { display: block; font-weight: 900; }
+.wr-status p { margin: 2px 0 10px; }
+.wr-status .btn { text-decoration: none; }
+.wr-status.is-ok { background: rgba(30, 138, 90, 0.10); color: #17734B; }
+.wr-status.is-error { background: rgba(192, 57, 43, 0.10); color: #A93226; }
+.wr-status.is-info { background: rgba(var(--accent-rgb), 0.10); color: var(--accent-dark); }
+@media (max-width: 720px) {
+  .wr-grid, .wr-row { grid-template-columns: 1fr; }
+  .wr-duration { display: flex; }
+  .wr-form-sec { padding: 18px; }
 }

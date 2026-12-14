@@ -161,7 +161,7 @@ html { scroll-padding-top: calc(var(--nav-h) + 12px); }
   .nav-more,
   .nav-more-menu { display: contents; }
   .nav-o1 { order: 1; } .nav-o2 { order: 2; } .nav-o3 { order: 3; } .nav-o4 { order: 4; }
-  .nav-o5 { order: 5; } .nav-o6 { order: 6; } .nav-o7 { order: 7; }
+  .nav-o5 { order: 5; } .nav-o8 { order: 5; } .nav-o6 { order: 6; } .nav-o7 { order: 7; }
 }
 @media (min-width: 1280px) and (max-width: 1439px) {
   .nav-link { padding: 7px 8px; }
@@ -261,7 +261,7 @@ html { scroll-padding-top: calc(var(--nav-h) + 12px); }
     to { opacity: 1; transform: none; }
   }
   .nav-o1 { order: 1; } .nav-o2 { order: 2; } .nav-o3 { order: 3; } .nav-o4 { order: 4; }
-  .nav-o5 { order: 5; } .nav-o6 { order: 6; } .nav-o7 { order: 7; }
+  .nav-o5 { order: 5; } .nav-o8 { order: 5; } .nav-o6 { order: 6; } .nav-o7 { order: 7; }
 }
 @media (max-width: 520px) {
   .navbar-inner { padding: 6px 6px 6px 10px; gap: 8px; }
@@ -1246,3 +1246,23 @@ picture { display: contents; }
 .sbt-faq-a { padding: 0 20px 18px; color: var(--text-2); line-height: 1.9; font-size: 0.97rem; }
 .sbt-faq-a p { margin: 0; }
 .sbt-faq-item summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 18px; }
+
+/* checkout: note under phone / email (abandoned-checkout capture) */
+.co-save-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  margin: 4px 0 0;
+  font-size: 0.8rem; line-height: 1.6;
+  color: var(--text-3);
+}
+.co-save-note i { margin-top: 4px; font-size: 0.72rem; color: var(--accent-dark); }
+
+/* Product modal — the device's warranty + link to /warranty */
+.pd-meta-item.pd-meta-warranty { grid-column: 1 / -1; }
+.pd-meta-link {
+  display: inline-block; margin-top: 4px;
+  font-size: 0.78rem; font-weight: 700;
+  color: var(--accent-dark);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.pd-meta-link:hover { color: var(--brand); }
+.pd-meta-warranty span { display: block; }

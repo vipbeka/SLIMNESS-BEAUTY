@@ -217,7 +217,18 @@
     var settings = (store && typeof store.getDefaultSettings === 'function') ? store.getDefaultSettings() : {};
     var rates = (settings.shop && settings.shop.shipping_rates) || {};
     function ship(gov) { return Number(rates[gov] != null ? rates[gov] : ((settings.shop && settings.shop.shipping_cost) || 60)); }
-    function P(i) { return products[i % Math.max(products.length, 1)] || { id: 'p', name: 'جهاز', price: 10000, image_url: '' }; }
+    // the live catalogue may be empty → sample device names, clearly marked «(عينة)»
+    var SAMPLE_DEVICES = [
+      { id: 'prv-dev-1', name: 'جهاز تنحيف بالتبريد (عينة)', price: 85000 },
+      { id: 'prv-dev-2', name: 'جهاز إزالة الشعر بالليزر (عينة)', price: 120000 },
+      { id: 'prv-dev-3', name: 'جهاز شد البشرة بالراديو فريكونسي (عينة)', price: 45000 },
+      { id: 'prv-dev-4', name: 'جهاز علاج طبيعي بالموجات فوق الصوتية (عينة)', price: 18000 },
+      { id: 'prv-dev-5', name: 'جهاز كافيتيشن منزلي (عينة)', price: 6500 },
+      { id: 'prv-dev-6', name: 'جهاز EMS لنحت الجسم (عينة)', price: 52000 },
+      { id: 'prv-dev-7', name: 'جهاز هيدرافيشيال (عينة)', price: 38000 },
+      { id: 'prv-dev-8', name: 'جهاز مساج بالضغط الهوائي (عينة)', price: 9500 }
+    ];
+    function P(i) { var list = products.length ? products : SAMPLE_DEVICES; return list[i % list.length]; }
     function item(i, qty) {
       var p = P(i), unit = effPrice(p);
       return {
@@ -249,9 +260,7 @@
       [3, [[4, 1]],         27, 'delivered',  'paid',    'online_full', 'instapay', { payment_screenshot: RECEIPT_IMG, screenshot_status: 'approved', paid_at: daysAgo(27, 12), delivered_at: daysAgo(24, 15) }]
     ];
 
-    var orders = plans.map(function (pl, n) {
-      var c = customers[pl[0]];
-      var items = pl[1].map(function (x) { return item(x[0], x[1]); });
+    function makeOrder(n, c, items, dAgo, shipStatus, payStatus, method, channel, extra) {
       var sub = items.reduce(function (s, it) { return s + it.line_total; }, 0);
       var discount = items.reduce(function (s, it) { return s + (it.original_price - it.unit_price) * it.quantity; }, 0);
       var promo = n === 4 ? 'WELCOME10' : '';
@@ -265,17 +274,45 @@
         full_name: c.full_name, name: c.full_name, phone: c.phone, backup_phone: c.backup_phone, email: c.email,
         governorate: c.governorate, region: c.governorate, city: c.city, address: c.address,
         address_notes: n === 1 ? 'الاتصال قبل الوصول بساعة' : '', notes: '',
-        payment_method: pl[5], payment_channel: pl[6], deposit_amount: 0,
+        payment_method: method, payment_channel: channel, deposit_amount: 0,
         items: items, items_count: items.length,
         total_quantity: items.reduce(function (s, it) { return s + it.quantity; }, 0),
         sub_total: sub, subtotal: sub, shipping: shipping, shipping_cost: shipping,
         discount_amount: discount + promoOff, promo_code: promo,
         total: total, total_amount: total, currency: 'EGP',
-        shipping_status: pl[3], payment_status: pl[4],
-        created_at: daysAgo(pl[2], 10 + (n % 8))
+        shipping_status: shipStatus, payment_status: payStatus,
+        created_at: daysAgo(dAgo, 10 + (n % 8))
       };
-      return Object.assign(o, pl[7]);
+      return Object.assign(o, extra || {});
+    }
+    var orders = plans.map(function (pl, n) {
+      var items = pl[1].map(function (x) { return item(x[0], x[1]); });
+      return makeOrder(n, customers[pl[0]], items, pl[2], pl[3], pl[4], pl[5], pl[6], pl[7]);
     });
+
+    // older history (deterministic) so «تقرير المبيعات» has something to show
+    var seed = 20261;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    var GOVS = ['القاهرة', 'القاهرة', 'الجيزة', 'الإسكندرية', 'القاهرة', 'الدقهلية', 'الشرقية', 'القليوبية', 'الجيزة',
+      'الغربية', 'المنوفية', 'أسيوط', 'المنيا', 'بورسعيد', 'سوهاج', 'الإسكندرية', 'البحيرة', 'دمياط'];
+    var NAMES = ['د. ياسمين علي', 'مركز ريلاكس', 'د. محمد عادل', 'عيادة نيو لوك', 'د. نهى سمير', 'مركز فيت آند شيب',
+      'د. عمرو خالد', 'بيوتي سنتر', 'د. رانيا فؤاد', 'مركز هيلث بلس', 'د. طارق منصور', 'عيادة سكين كير'];
+    for (var k = 0; k < 46; k++) {
+      var dAgo = 1 + Math.floor(rnd() * 160);
+      var r = rnd();
+      var st = dAgo <= 3 ? (r < 0.5 ? 'pending' : 'processing')
+        : (r < 0.1 ? 'cancelled' : r < 0.15 ? 'returned' : dAgo <= 6 ? 'shipped' : 'delivered');
+      var gov = GOVS[Math.floor(rnd() * GOVS.length)];
+      var cust = { full_name: NAMES[Math.floor(rnd() * NAMES.length)], phone: '010' + String(10000000 + Math.floor(rnd() * 89999999)),
+        backup_phone: '', email: '', governorate: gov, city: gov, address: 'عنوان تجريبي للمعاينة' };
+      var its = [item(Math.floor(rnd() * 8), rnd() < 0.15 ? 2 : 1)];
+      if (rnd() < 0.2) its.push(item(Math.floor(rnd() * 8), 1));
+      var method = r < 0.55 ? 'cod' : r < 0.8 ? 'online_full' : 'cod_deposit';
+      orders.push(makeOrder(plans.length + k, cust, its, dAgo, st,
+        st === 'delivered' ? 'paid' : st === 'returned' ? 'returned' : 'pending',
+        method, method === 'cod' ? '' : (r < 0.7 ? 'instapay' : 'vodafone'),
+        st === 'cancelled' && r < 0.04 ? { screenshot_status: 'rejected' } : null));
+    }
 
     var returns = [
       { order: orders[7], status: 'completed', days: 19, reason: 'الجهاز وصل والكرتونة مفتوحة، واتفقنا على الاسترجاع', note: 'تم الاستلام والفحص' },
@@ -309,9 +346,37 @@
       { name: 'د. منى عبد الله (عينة)', city: 'الجيزة', rating: 5, text: 'نص تجريبي للمعاينة: رأي بانتظار المراجعة.', pending: true, published: false, review_type: 'brand', created_at: daysAgo(1) }
     ].map(function (t, i) { t._docId = 'testi_preview_' + (i + 1); t.id = t._docId; return t; });
 
+    // abandoned checkouts (السلات المتروكة) + maintenance requests (طلبات الصيانة)
+    function hoursAgo(h) { return new Date(Date.now() - h * 3600000).toISOString(); }
+    function cartLine(i, qty) { var p = P(i); return { product_id: p._docId || p.id, name: p.name, color: '', qty: qty, price: effPrice(p) }; }
+    function draft(id, d) {
+      d.id = 'prv-draft-' + id;
+      d.subtotal = d.cart.reduce(function (s, it) { return s + it.price * it.qty; }, 0);
+      d.updated_at = d.updated_at || d.created_at;
+      return d;
+    }
+    var drafts = [
+      draft(1, { name: 'د. هالة فتحي', phone: '01011122233', email: 'hala.sample@example.com', governorate: 'القاهرة', cart: [cartLine(0, 1)], status: 'open', created_at: hoursAgo(3), updated_at: hoursAgo(2.6) }),
+      draft(2, { name: '', phone: null, email: 'beauty.center.sample@example.com', governorate: '', cart: [cartLine(6, 1), cartLine(4, 2)], status: 'open', created_at: hoursAgo(20) }),
+      draft(3, { name: 'مركز روز', phone: '01122233344', email: null, governorate: 'الإسكندرية', cart: [cartLine(1, 1)], status: 'open', created_at: hoursAgo(50) }),
+      draft(4, { name: 'د. وليد حمدي', phone: '01233344455', email: null, governorate: 'الدقهلية', cart: [cartLine(2, 1)], status: 'contacted', contacted_at: hoursAgo(26), admin_note: 'هيكلمنا بعد ما يقرر بين جهازين', created_at: hoursAgo(30) }),
+      draft(5, { name: 'د. أحمد سامي', phone: '01012345678', email: 'clinic.sample1@example.com', governorate: 'القاهرة', cart: [cartLine(0, 1)], status: 'converted', order_number: orders[0].order_number, contacted_at: hoursAgo(10), created_at: hoursAgo(12) }),
+      draft(6, { name: 'د. منى عبد الله', phone: '01123456789', email: 'mona.sample@example.com', governorate: 'الجيزة', cart: [cartLine(4, 1), cartLine(6, 1)], status: 'converted', order_number: orders[1].order_number, created_at: hoursAgo(26) }),
+      draft(7, { name: 'تجربة', phone: '01000000000', email: null, governorate: '', cart: [cartLine(3, 1)], status: 'dismissed', admin_note: 'رقم غلط', created_at: hoursAgo(120) })
+    ];
+    var maintenance = [
+      { id: 'prv-mnt-1', name: 'د. أحمد سامي', phone: '01012345678', order_number: orders[4].order_number, device: P(1).name,
+        problem: 'الجهاز بيفصل لوحده بعد حوالي ١٠ دقايق تشغيل، وبيظهر صوت تنبيه قبلها.', status: 'new', created_at: hoursAgo(5) },
+      { id: 'prv-mnt-2', name: 'سارة محمود', phone: '01098765432', order_number: orders[5].order_number, device: P(3).name,
+        problem: 'الشاشة مش بتنور خالص من امبارح، الكهرباء موصلة كويس.', status: 'in_progress', admin_note: 'اتفقنا على زيارة فني يوم الخميس', created_at: hoursAgo(40) },
+      { id: 'prv-mnt-3', name: 'مركز لمسة جمال', phone: '01234567890', order_number: '', device: 'جهاز قديم من غير رقم طلب',
+        problem: 'محتاجين صيانة دورية وتغيير الفلتر.', status: 'resolved', created_at: hoursAgo(24 * 9) }
+    ].map(function (m) { m.updated_at = m.created_at; return m; });
+
     return {
       products: products, categories: categories, settings: settings,
-      orders: orders, returns: returns, coupons: coupons, testimonials: testimonials
+      orders: orders, returns: returns, coupons: coupons, testimonials: testimonials,
+      drafts: drafts, maintenance: maintenance
     };
   }
 
@@ -335,6 +400,8 @@
     store.getSettings     = function () { return data().settings; };
     store.getCoupons      = function () { return data().coupons; };
     store.getReturns      = function () { return data().returns; };
+    store.getCheckoutDrafts      = function () { return Promise.resolve(data().drafts.slice()); };
+    store.getMaintenanceRequests = function () { return Promise.resolve(data().maintenance.slice()); };
     store.getAllOrders    = function () {
       return Promise.resolve(data().orders.slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }));
     };

@@ -164,7 +164,8 @@
   };
 
   const PAGE_TITLES = {
-    dashboard:'لوحة المعلومات', orders:'الطلبات', returns: 'الاسترجاعات',
+    dashboard:'لوحة المعلومات', reports:'تقرير المبيعات', orders:'الطلبات', drafts:'السلات المتروكة',
+    returns: 'الاسترجاعات', maintenance:'طلبات الصيانة', warranty:'صفحة الضمان والصيانة',
     products:'المنتجات', categories:'الأقسام',
     coupons:'الكوبونات الذكية',
     testimonials:'آراء العملاء', hero:'القسم الرئيسي (الهيرو)',
@@ -182,7 +183,11 @@
     if (window.innerWidth < 980) toggleSidebar(false);
 
     if (page==='dashboard')   renderDashboard();
+    if (page==='reports')     renderReports();
     if (page==='orders')      renderOrders();
+    if (page==='drafts')      renderDrafts();
+    if (page==='maintenance') renderMaintenance();
+    if (page==='warranty')    loadWarrantyPage();
     if (page==='returns')     renderReturns();
     if (page==='customers')   renderCustomers();
     if (page==='products')    renderProducts();
@@ -1460,7 +1465,7 @@
     setVal('p_stock',10); setVal('p_sku','');
     setVal('p_rating',5); setVal('p_reviews',0);
     setVal('p_image_url','');
-    setVal('p_weight',''); setVal('p_pieces','');
+    setVal('p_weight',''); setVal('p_pieces',''); setVal('p_warranty','');
     $('p_hot').checked = false; $('p_new').checked = false; $('p_bestseller').checked = false;
     $('p_made_to_order').checked = false;
     setStockMode(false);
@@ -1501,6 +1506,7 @@
     setVal('p_image_url', p.image_url||'');
     setVal('p_weight', p.weight||'');
     setVal('p_pieces', p.pieces||'');
+    setVal('p_warranty', p.warranty||'');
     $('p_hot').checked = !!p.is_hot;
     $('p_new').checked = !!p.is_new;
     $('p_bestseller').checked = !!(p.is_bestseller || p.is_best);
@@ -1842,6 +1848,7 @@
       extra_images: cleanExtras,
       weight: getVal('p_weight'),
       pieces: getVal('p_pieces'),
+      warranty: String(getVal('p_warranty') || '').trim().slice(0, 120),
       is_hot: $('p_hot').checked,
       is_new: $('p_new').checked,
       is_new_expires_at: ($('p_new_expires_at') && $('p_new_expires_at').value)
@@ -2988,6 +2995,997 @@
     catch (e) { toast(errMsg(e, 'فشل'), 'error'); }
   };
 
+  // =====================================================================
+  // 🧰 Helpers shared by: تقرير المبيعات + السلات المتروكة + الصيانة
+  // =====================================================================
+  const fmtNum = (n) => Number(n || 0).toLocaleString('ar-EG');
+  let _compactFmt = null;
+  function fmtCompact(n) {
+    try {
+      if (!_compactFmt) _compactFmt = new Intl.NumberFormat('ar-EG', { notation: 'compact', maximumFractionDigits: 1 });
+      return _compactFmt.format(n);
+    } catch (e) { return fmtNum(Math.round(n)); }
+  }
+  function fmtPct(n, digits) {
+    if (!Number.isFinite(n)) return '—';
+    return n.toLocaleString('ar-EG', { maximumFractionDigits: digits == null ? 1 : digits }) + '٪';
+  }
+  // Egyptian Arabic counting: 1 → «ساعة»، 2 → «ساعتين»، 3–10 → «٥ ساعات»، 11+ → «١٥ ساعة»
+  function arCount(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    return fmtNum(n) + ' ' + (n >= 3 && n <= 10 ? few : many);
+  }
+  function relTime(iso) {
+    const t = new Date(iso).getTime();
+    if (!Number.isFinite(t)) return '-';
+    const mins = Math.floor(Math.max(0, Date.now() - t) / 60000);
+    if (mins < 1) return 'دلوقتي';
+    if (mins < 60) return 'من ' + arCount(mins, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return 'من ' + arCount(hrs, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    const days = Math.floor(hrs / 24);
+    if (days === 1) return 'امبارح';
+    if (days < 30) return 'من ' + arCount(days, 'يوم', 'يومين', 'أيام', 'يوم');
+    return fmtDate(iso);
+  }
+  function loadingHtml(text) {
+    return `<div class="rpt-loading"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ${escapeHtml(text || 'جاري التحميل...')}</div>`;
+  }
+  // a clear message when the table isn't created yet (TABLE_MISSING) or the database can't be reached
+  function dbNoticeHtml(e, retryFn) {
+    const missing = e && e.code === 'TABLE_MISSING';
+    return `<div class="db-notice${missing ? ' is-setup' : ''}">
+      <i class="fas ${missing ? 'fa-database' : 'fa-triangle-exclamation'}" aria-hidden="true"></i>
+      <div>
+        <strong>${missing ? 'محتاج خطوة إعداد مرة واحدة' : 'تعذّر التحميل'}</strong>
+        <p>${escapeHtml(errMsg(e, (e && e.message) || 'حصل خطأ غير معروف'))}</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="${retryFn}()"><i class="fas fa-rotate"></i> إعادة المحاولة</button>
+      </div>
+    </div>`;
+  }
+  function setNavBadge(id, n) {
+    const b = $(id);
+    if (!b) return;
+    if (n > 0) { b.style.display = 'inline-flex'; b.textContent = n; }
+    else b.style.display = 'none';
+  }
+  function waLink(phone, text) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const intl = digits.startsWith('20') ? digits : '2' + digits;   // 01XXXXXXXXX → 201XXXXXXXXX
+    return 'https://wa.me/' + intl + (text ? '?text=' + encodeURIComponent(text) : '');
+  }
+  // open an order from anywhere (reports, drafts) even if the orders page was never opened
+  window.openOrderByNumber = async function(num) {
+    if (!num) return;
+    if (!_allOrders.some(o => String(o.order_number) === String(num))) {
+      try { _allOrders = await NanoStore.getAllOrders(); } catch (e) {}
+    }
+    if (_allOrders.some(o => String(o.order_number) === String(num))) openOrderDetail(String(num));
+    else toast('الطلب ده مش موجود (ممكن يكون اتمسح)', 'error');
+  };
+
+  // =====================================================================
+  // 📊 تقرير المبيعات
+  //   المبيعات = كل الطلبات ما عدا الملغي والمرتجع، بـ total_amount (شامل الشحن).
+  //   لون واحد للسلسلة (#0F9BA8)، tooltip عند المرور أو التركيز، وكل رسم له «عرض كجدول».
+  // =====================================================================
+  let _rptOrders = [];
+  const _rptTips = new Map();
+  const _rptTableMode = {};
+  const RPT_MAX_ROWS = 10;
+
+  function orderValue(o) { return Number(o && o.total_amount) || Number(o && o.total) || 0; }
+  function orderStatusKey(o) { return (o && o.shipping_status) || 'pending'; }
+  function isLostOrder(o) { const s = orderStatusKey(o); return s === 'cancelled' || s === 'returned'; }
+  function orderGov(o) { return String((o && (o.governorate || o.region)) || '').trim() || 'غير محدد'; }
+  function orderTime(o) { const t = new Date(o && o.created_at).getTime(); return Number.isFinite(t) ? t : NaN; }
+  function dayStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function parseDateInput(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+  function toDateInput(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function fmtDayShort(d) { return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); }
+  function fmtDayLong(d) { return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function fmtSpan(from, last) {
+    if (from.getTime() === last.getTime()) return fmtDayLong(from);
+    const sameYear = from.getFullYear() === last.getFullYear();
+    return (sameYear ? fmtDayShort(from) : fmtDayLong(from)) + ' – ' + fmtDayLong(last);
+  }
+  const PAY_SHORT = { cod: 'الدفع عند الاستلام', online_full: 'أونلاين', cod_deposit: 'عربون + استلام' };
+
+  // the selected period + the period it is compared with
+  function rptComputeRange(orders) {
+    const v = getVal('rptRange') || '30';
+    const today = dayStart(new Date());
+    const tomorrow = addDays(today, 1);
+    let from, to = tomorrow, prev = null, prevLabel = '';
+    if (/^\d+$/.test(v)) {
+      const n = Number(v);
+      from = addDays(today, -(n - 1));
+      prev = { from: addDays(from, -n), to: from };
+      prevLabel = 'الـ' + fmtNum(n) + ' يوم اللي قبلها';
+    } else if (v === 'month') {
+      from = new Date(today.getFullYear(), today.getMonth(), 1);
+      const pFrom = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      let pTo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate() + 1);
+      if (pTo > from) pTo = from;                     // e.g. 31 March vs a 28-day February
+      prev = { from: pFrom, to: pTo };
+      prevLabel = 'نفس الأيام من الشهر اللي فات';
+    } else if (v === 'prev_month') {
+      from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      to = new Date(today.getFullYear(), today.getMonth(), 1);
+      prev = { from: new Date(today.getFullYear(), today.getMonth() - 2, 1), to: from };
+      prevLabel = 'الشهر اللي قبله';
+    } else if (v === 'year') {
+      from = new Date(today.getFullYear(), 0, 1);
+      prev = { from: new Date(today.getFullYear() - 1, 0, 1), to: new Date(today.getFullYear() - 1, today.getMonth(), today.getDate() + 1) };
+      prevLabel = 'نفس الفترة من السنة اللي فاتت';
+    } else if (v === 'custom') {
+      const f = parseDateInput(getVal('rptFrom')), t = parseDateInput(getVal('rptTo'));
+      from = f || addDays(today, -29);
+      to = t ? addDays(t, 1) : tomorrow;
+      if (to <= from) to = addDays(from, 1);
+      const days = Math.round((to - from) / 86400000);
+      prev = { from: addDays(from, -days), to: from };
+      prevLabel = 'الفترة اللي قبلها بنفس الطول';
+    } else { // all
+      const times = orders.map(orderTime).filter(Number.isFinite);
+      from = times.length ? dayStart(new Date(Math.min.apply(null, times))) : today;
+    }
+    return { key: v, from, to, prev, prevLabel };
+  }
+
+  function rptStats(list) {
+    const kept = list.filter(o => !isLostOrder(o));
+    const net = kept.reduce((s, o) => s + orderValue(o), 0);
+    return {
+      all: list.length,
+      count: kept.length,
+      net,
+      delivered: kept.filter(o => orderStatusKey(o) === 'delivered').length,
+      avg: kept.length ? net / kept.length : NaN,
+      lost: list.length - kept.length,
+      lostRate: list.length ? ((list.length - kept.length) / list.length) * 100 : NaN
+    };
+  }
+
+  // delta vs the named comparison period — icon + words, never colour alone
+  function rptDelta(cur, prev, opt) {
+    const label = opt.label;
+    const flat = (txt) => `<div class="rpt-delta is-flat"><i class="fas fa-equals" aria-hidden="true"></i> ${txt}</div>`;
+    if (!Number.isFinite(cur) || !Number.isFinite(prev)) {
+      return `<div class="rpt-delta is-flat"><i class="fas fa-minus" aria-hidden="true"></i> مفيش طلبات للمقارنة في ${escapeHtml(label)}</div>`;
+    }
+    let diff, amount;
+    if (opt.points) {
+      diff = cur - prev;
+      if (Math.abs(diff) < 0.05) return flat('زي ' + escapeHtml(label));
+      const pts = Math.round(Math.abs(diff) * 10) / 10;
+      amount = Number.isInteger(pts) ? arCount(pts, 'نقطة واحدة', 'نقطتين', 'نقط', 'نقطة') : pts.toLocaleString('ar-EG') + ' نقطة';
+    } else {
+      if (prev === 0) {
+        if (cur === 0) return flat('زي ' + escapeHtml(label));
+        return `<div class="rpt-delta is-good"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i> كانت صفر في ${escapeHtml(label)}</div>`;
+      }
+      diff = ((cur - prev) / Math.abs(prev)) * 100;
+      if (Math.abs(diff) < 0.5) return flat('تقريباً زي ' + escapeHtml(label));
+      amount = fmtPct(Math.abs(diff), 0);
+    }
+    const up = diff > 0;
+    const good = opt.invert ? !up : up;
+    return `<div class="rpt-delta ${good ? 'is-good' : 'is-bad'}"><i class="fas ${up ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}" aria-hidden="true"></i> ${up ? 'أعلى' : 'أقل'} بـ${amount} من ${escapeHtml(label)}</div>`;
+  }
+
+  // ---- time buckets: day ≤ 31 days, week (from Saturday) ≤ 180 days, else month ----
+  function rptBuckets(range, kept) {
+    const days = Math.round((range.to - range.from) / 86400000);
+    const unit = days <= 31 ? 'day' : days <= 180 ? 'week' : 'month';
+    let start = new Date(range.from);
+    if (unit === 'week') start = addDays(start, -((start.getDay() + 1) % 7));   // back to Saturday
+    else if (unit === 'month') start = new Date(start.getFullYear(), start.getMonth(), 1);
+    const buckets = [];
+    while (start < range.to && buckets.length < 400) {
+      const end = unit === 'day' ? addDays(start, 1) : unit === 'week' ? addDays(start, 7) : new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      buckets.push({ from: start, to: end, net: 0, count: 0 });
+      start = end;
+    }
+    kept.forEach(o => {
+      const t = orderTime(o);
+      const b = buckets.find(x => t >= x.from.getTime() && t < x.to.getTime());
+      if (b) { b.net += orderValue(o); b.count++; }
+    });
+    return { unit, buckets };
+  }
+  function bucketBounds(b, range) {
+    const from = b.from < range.from ? range.from : b.from;
+    const toExcl = b.to > range.to ? range.to : b.to;
+    return { from, last: addDays(toExcl, -1) };
+  }
+  function bucketTitle(b, unit, range) {
+    const { from, last } = bucketBounds(b, range);
+    if (unit === 'day') return from.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (unit === 'week') return 'من ' + fmtDayShort(from) + ' لـ ' + fmtDayShort(last);
+    const month = from.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+    const whole = from.getDate() === 1 && addDays(last, 1).getDate() === 1;
+    return whole ? month : month + ' (' + fmtDayShort(from) + ' – ' + fmtDayShort(last) + ')';
+  }
+  function bucketTick(b, unit, range) {
+    const { from } = bucketBounds(b, range);
+    return unit === 'month' ? from.toLocaleDateString('ar-EG', { month: 'short', year: '2-digit' }) : fmtDayShort(from);
+  }
+  function niceTicks(max) {
+    if (!(max > 0)) return [0, 1];
+    const rough = max / 4;
+    const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= rough) || rough;
+    const top = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = 0; v <= top + step / 2; v += step) ticks.push(Math.round(v * 100) / 100);
+    return ticks;
+  }
+  function tipAria(title, rows) { return escapeHtml(title + ': ' + rows.map(r => r[0] + ' ' + r[1]).join('، ')); }
+  function emptyChartHtml(text) {
+    return `<div class="rpt-empty"><i class="fas fa-chart-simple" aria-hidden="true"></i><p>${escapeHtml(text || 'مفيش بيانات في الفترة دي')}</p></div>`;
+  }
+
+  function trendChartHtml(buckets, unit, range) {
+    if (!buckets.some(b => b.count > 0)) return emptyChartHtml('مفيش مبيعات في الفترة دي');
+    const max = Math.max.apply(null, buckets.map(b => b.net));
+    const ticks = niceTicks(max);
+    const top = ticks[ticks.length - 1] || 1;
+    const maxIdx = buckets.findIndex(b => b.net === max);
+    // as many date labels as fit (~76px each) — the rest stay in the tooltip / table
+    const plotW = Math.max(200, (($('rptTrend') || {}).clientWidth || 700) - 56);
+    const every = Math.max(1, Math.ceil(buckets.length / Math.max(2, Math.floor(plotW / 76))));
+    const pos = (v) => (v / top * 100).toFixed(3) + '%';
+    const yAxis = ticks.map(t => `<span style="bottom:${pos(t)}">${escapeHtml(fmtCompact(t))}</span>`).join('');
+    const grid = ticks.map(t => `<span class="${t === 0 ? 'is-base' : ''}" style="bottom:${pos(t)}"></span>`).join('');
+    const cols = buckets.map((b, i) => {
+      const h = b.net > 0 ? Math.max(0.8, b.net / top * 100) : 0;
+      const title = bucketTitle(b, unit, range);
+      const rows = [['المبيعات', fmtMoney(Math.round(b.net))], ['عدد الطلبات', fmtNum(b.count)]];
+      const key = 'trend:' + i;
+      _rptTips.set(key, { title, rows });
+      return `<div class="rpt-col" tabindex="0" data-tip="${key}" aria-label="${tipAria(title, rows)}">
+        <div class="rpt-col-track">
+          ${h ? `<span class="rpt-bar" style="height:${h.toFixed(3)}%"></span>` : ''}
+          ${i === maxIdx && max > 0 ? `<span class="rpt-col-val" style="bottom:calc(${h.toFixed(3)}% + 4px)">${escapeHtml(fmtCompact(Math.round(b.net)))}</span>` : ''}
+        </div>
+        <span class="rpt-col-x" aria-hidden="true">${i % every === 0 ? escapeHtml(bucketTick(b, unit, range)) : ''}</span>
+      </div>`;
+    }).join('');
+    return `<div class="rpt-trend" style="--rpt-n:${buckets.length}">
+      <div class="rpt-yaxis" aria-hidden="true">${yAxis}</div>
+      <div class="rpt-plot">
+        <div class="rpt-gridlines" aria-hidden="true">${grid}</div>
+        <div class="rpt-cols" role="list" aria-label="المبيعات على مدار الفترة">${cols}</div>
+      </div>
+    </div>`;
+  }
+  function trendTableHtml(buckets, unit, range) {
+    const head = unit === 'day' ? 'اليوم' : unit === 'week' ? 'الأسبوع' : 'الشهر';
+    const totalNet = buckets.reduce((s, b) => s + b.net, 0), totalCount = buckets.reduce((s, b) => s + b.count, 0);
+    return `<div class="orders-table-wrap"><table class="table rpt-data-table">
+      <thead><tr><th>${head}</th><th>عدد الطلبات</th><th>المبيعات</th></tr></thead>
+      <tbody>${buckets.slice().reverse().map(b => `<tr><td>${escapeHtml(bucketTitle(b, unit, range))}</td><td>${fmtNum(b.count)}</td><td>${fmtMoney(Math.round(b.net))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th>الإجمالي</th><th>${fmtNum(totalCount)}</th><th>${fmtMoney(Math.round(totalNet))}</th></tr></tfoot>
+    </table></div>`;
+  }
+
+  // ranked horizontal bars — one hue, «الباقي» folded into one neutral row
+  function rankBarsHtml(id, rows, fmtMetric) {
+    if (!rows.length) return emptyChartHtml('مفيش مبيعات في الفترة دي');
+    const max = Math.max.apply(null, rows.map(r => r.metric)) || 1;
+    const maxIdx = rows.findIndex(r => r.metric === max);
+    return `<ol class="rpt-rank">${rows.map((r, i) => {
+      const w = r.metric > 0 ? Math.max(1.5, r.metric / max * 100) : 0;
+      const key = id + ':' + i;
+      _rptTips.set(key, { title: r.name, rows: r.tip });
+      return `<li class="rpt-rank-row${r.other ? ' is-other' : ''}" tabindex="0" data-tip="${key}" aria-label="${tipAria(r.name, r.tip)}">
+        <span class="rpt-rank-name" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</span>
+        <span class="rpt-rank-track"><span class="rpt-rank-bar" style="width:${w.toFixed(2)}%"></span></span>
+        <span class="rpt-rank-val">${i === maxIdx ? escapeHtml(fmtMetric(r.metric)) : ''}</span>
+      </li>`;
+    }).join('')}</ol>`;
+  }
+  function viewBoxHtml(chart, table) {
+    return `<div class="rpt-chart">${chart}</div><div class="rpt-table" hidden>${table}</div>`;
+  }
+  function applyViewMode(id) {
+    const box = $(id);
+    if (!box) return;
+    const asTable = !!_rptTableMode[id];
+    const chart = box.querySelector('.rpt-chart'), tbl = box.querySelector('.rpt-table');
+    if (chart) chart.hidden = asTable;
+    if (tbl) tbl.hidden = !asTable;
+    const btn = qs(`.rpt-view-toggle[data-view-target="${id}"]`);
+    if (btn) {
+      btn.setAttribute('aria-pressed', asTable ? 'true' : 'false');
+      btn.innerHTML = asTable ? '<i class="fas fa-chart-column"></i> عرض كرسم' : '<i class="fas fa-table"></i> عرض كجدول';
+    }
+  }
+
+  function rptAggProducts(kept) {
+    const names = new Map();
+    try { (NanoStore.getAllProducts() || []).forEach(p => names.set(p._docId || p.id, p.name)); } catch (e) {}
+    const map = new Map();
+    kept.forEach(o => {
+      const items = Array.isArray(o.items) && o.items.length ? o.items
+        : (o.product_name ? [{ product_id: o.product_id, product_name: o.product_name, quantity: o.quantity, unit_price: o.unit_price }] : []);
+      const seen = new Set();
+      items.forEach(it => {
+        if (!it) return;
+        const key = it.product_id || ('name:' + (it.product_name || it.name || ''));
+        const qty = Number(it.quantity || it.qty) || 1;
+        const value = Number(it.line_total) || (Number(it.unit_price || it.price) || 0) * qty;
+        let r = map.get(key);
+        if (!r) {
+          r = { key, name: names.get(it.product_id) || it.product_name || it.name || 'منتج', qty: 0, value: 0, orders: 0 };
+          map.set(key, r);
+        }
+        r.qty += qty;
+        r.value += value;
+        if (!seen.has(key)) { r.orders++; seen.add(key); }
+      });
+    });
+    return Array.from(map.values());
+  }
+  function rptAggGovs(list) {
+    const map = new Map();
+    list.forEach(o => {
+      const g = orderGov(o);
+      let r = map.get(g);
+      if (!r) { r = { name: g, count: 0, value: 0, lost: 0, all: 0 }; map.set(g, r); }
+      r.all++;
+      if (isLostOrder(o)) r.lost++;
+      else { r.count++; r.value += orderValue(o); }
+    });
+    return Array.from(map.values());
+  }
+
+  async function renderReports() {
+    const kpis = $('rptKpis');
+    if (!kpis) return;
+    kpis.innerHTML = loadingHtml('جاري تجهيز التقرير...');
+    let ok = true;
+    try { _rptOrders = await NanoStore.getAllOrders(); }
+    catch (e) { ok = false; _rptOrders = []; }
+    if (ok) _allOrders = _rptOrders.slice();
+    drawReports();
+  }
+  window.renderReports = renderReports;
+
+  function drawReports() {
+    const kpis = $('rptKpis');
+    if (!kpis) return;
+    _rptTips.clear();
+    hideRptTip();
+    const range = rptComputeRange(_rptOrders);
+    const inRange = (o, r) => { const t = orderTime(o); return t >= r.from.getTime() && t < r.to.getTime(); };
+    const list = _rptOrders.filter(o => inRange(o, range));
+    const prevList = range.prev ? _rptOrders.filter(o => inRange(o, range.prev)) : null;
+    const kept = list.filter(o => !isLostOrder(o));
+    const measure = getVal('rptMeasure') === 'value' ? 'value' : 'count';
+
+    const lbl = $('rptRangeLabel');
+    if (lbl) lbl.textContent = fmtSpan(range.from, addDays(range.to, -1)) + ' · ' + arCount(list.length, 'طلب واحد', 'طلبين', 'طلبات', 'طلب');
+
+    // ---- KPI tiles: label / value / delta vs a named period ----
+    const cur = rptStats(list);
+    const prev = prevList ? rptStats(prevList) : null;
+    const opt = (extra) => Object.assign({ label: range.prevLabel }, extra || {});
+    const tiles = [
+      { icon: 'fa-sack-dollar', label: 'صافي المبيعات', value: fmtMoney(Math.round(cur.net)),
+        delta: prev ? rptDelta(cur.net, prev.net, opt()) : '' },
+      { icon: 'fa-receipt', label: 'عدد الطلبات', value: fmtNum(cur.count),
+        sub: cur.count ? 'منهم ' + fmtNum(cur.delivered) + ' اتسلّموا' : '',
+        delta: prev ? rptDelta(cur.count, prev.count, opt()) : '' },
+      { icon: 'fa-scale-balanced', label: 'متوسط قيمة الطلب', value: Number.isFinite(cur.avg) ? fmtMoney(Math.round(cur.avg)) : '—',
+        delta: prev ? rptDelta(cur.avg, prev.avg, opt()) : '' },
+      { icon: 'fa-ban', label: 'نسبة الإلغاء والمرتجع', value: fmtPct(cur.lostRate),
+        sub: cur.all ? fmtNum(cur.lost) + ' من ' + fmtNum(cur.all) + ' طلب' : '',
+        delta: prev ? rptDelta(cur.lostRate, prev.lostRate, opt({ invert: true, points: true })) : '' }
+    ];
+    kpis.innerHTML = tiles.map(t => `
+      <div class="stat-card rpt-kpi">
+        <div class="rpt-kpi-label"><i class="fas ${t.icon}" aria-hidden="true"></i> ${t.label}</div>
+        <div class="rpt-kpi-value">${t.value}</div>
+        ${t.sub ? `<div class="rpt-kpi-sub">${t.sub}</div>` : ''}
+        ${t.delta || (range.key === 'all' ? '<div class="rpt-delta is-flat"><i class="fas fa-minus" aria-hidden="true"></i> مفيش فترة للمقارنة</div>' : '')}
+      </div>`).join('');
+
+    // ---- trend ----
+    const tb = rptBuckets(range, kept);
+    const trendSub = $('rptTrendSub');
+    if (trendSub) trendSub.textContent = 'صافي المبيعات ' + (tb.unit === 'day' ? 'لكل يوم' : tb.unit === 'week' ? 'لكل أسبوع (الأسبوع بيبدأ السبت)' : 'لكل شهر') + '. الأقدم على اليمين. مرّر على أي عمود علشان تشوف التفاصيل.';
+    $('rptTrend').innerHTML = viewBoxHtml(trendChartHtml(tb.buckets, tb.unit, range), trendTableHtml(tb.buckets, tb.unit, range));
+    applyViewMode('rptTrend');
+
+    // ---- top devices ----
+    const prods = rptAggProducts(kept);
+    const pm = measure === 'value' ? 'value' : 'qty';
+    prods.sort((a, b) => (b[pm] - a[pm]) || (b.value - a.value));
+    const prodTotal = { qty: prods.reduce((s, r) => s + r.qty, 0), value: prods.reduce((s, r) => s + r.value, 0) };
+    const prodRows = prods.slice(0, RPT_MAX_ROWS).map(r => ({
+      name: r.name, metric: r[pm],
+      tip: [['القطع المباعة', fmtNum(r.qty)], ['في طلبات', fmtNum(r.orders)], ['قيمة المبيعات', fmtMoney(Math.round(r.value))]]
+    }));
+    if (prods.length > RPT_MAX_ROWS) {
+      const rest = prods.slice(RPT_MAX_ROWS);
+      const o = { qty: rest.reduce((s, r) => s + r.qty, 0), value: rest.reduce((s, r) => s + r.value, 0) };
+      prodRows.push({ other: true, name: 'الباقي (' + arCount(rest.length, 'جهاز واحد', 'جهازين', 'أجهزة', 'جهاز') + ')', metric: o[pm],
+        tip: [['القطع المباعة', fmtNum(o.qty)], ['قيمة المبيعات', fmtMoney(Math.round(o.value))]] });
+    }
+    const prodSub = $('rptProductsSub');
+    if (prodSub) prodSub.textContent = (pm === 'value'
+      ? 'مترتبة بقيمة مبيعات الجهاز (السعر × الكمية، قبل الكوبونات والشحن).'
+      : 'مترتبة بعدد القطع المباعة.') + ' من غير الطلبات الملغية والمرتجعة.';
+    const prodTable = prods.length ? `<div class="orders-table-wrap"><table class="table rpt-data-table">
+      <thead><tr><th>#</th><th>الجهاز</th><th>القطع المباعة</th><th>في طلبات</th><th>قيمة المبيعات</th><th>من إجمالي قيمة الأجهزة</th></tr></thead>
+      <tbody>${prods.map((r, i) => `<tr><td>${fmtNum(i + 1)}</td><td>${escapeHtml(r.name)}</td><td>${fmtNum(r.qty)}</td><td>${fmtNum(r.orders)}</td><td>${fmtMoney(Math.round(r.value))}</td><td>${fmtPct(prodTotal.value ? r.value / prodTotal.value * 100 : NaN)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th></th><th>الإجمالي</th><th>${fmtNum(prodTotal.qty)}</th><th>${fmtNum(kept.length)} طلب</th><th>${fmtMoney(Math.round(prodTotal.value))}</th><th></th></tr></tfoot>
+    </table></div>` : emptyChartHtml('مفيش مبيعات في الفترة دي');
+    $('rptProducts').innerHTML = viewBoxHtml(
+      rankBarsHtml('prod', prodRows, pm === 'value' ? (v) => fmtCompact(Math.round(v)) + ' ج.م' : (v) => arCount(v, 'قطعة واحدة', 'قطعتين', 'قطع', 'قطعة')),
+      prodTable);
+    applyViewMode('rptProducts');
+
+    // ---- governorates ----
+    const govsAll = rptAggGovs(list);
+    const gm = measure === 'value' ? 'value' : 'count';
+    govsAll.sort((a, b) => (b[gm] - a[gm]) || (b.count - a.count) || (b.all - a.all));
+    const govs = govsAll.filter(g => g.count > 0);
+    const govTip = (g) => [['الطلبات', fmtNum(g.count)], ['المبيعات', fmtMoney(Math.round(g.value))],
+      ['ملغي أو مرتجع', fmtNum(g.lost) + (g.all ? ' (' + fmtPct(g.lost / g.all * 100, 0) + ')' : '')]];
+    const govRows = govs.slice(0, RPT_MAX_ROWS).map(g => ({ name: g.name, metric: g[gm], tip: govTip(g) }));
+    if (govs.length > RPT_MAX_ROWS) {
+      const rest = govs.slice(RPT_MAX_ROWS);
+      const o = rest.reduce((s, g) => ({ count: s.count + g.count, value: s.value + g.value, lost: s.lost + g.lost, all: s.all + g.all }), { count: 0, value: 0, lost: 0, all: 0 });
+      govRows.push({ other: true, name: 'الباقي (' + arCount(rest.length, 'محافظة واحدة', 'محافظتين', 'محافظات', 'محافظة') + ')', metric: o[gm], tip: govTip(o) });
+    }
+    const govSub = $('rptGovsSub');
+    if (govSub) govSub.textContent = (gm === 'value' ? 'مترتبة بقيمة الطلبات (شامل الشحن).' : 'مترتبة بعدد الطلبات.') + ' من غير الملغي والمرتجع؛ الجدول فيه الملغي لكل محافظة.';
+    const govTable = govsAll.length ? `<div class="orders-table-wrap"><table class="table rpt-data-table">
+      <thead><tr><th>#</th><th>المحافظة</th><th>الطلبات</th><th>المبيعات</th><th>ملغي أو مرتجع</th><th>نسبة الإلغاء</th></tr></thead>
+      <tbody>${govsAll.map((g, i) => `<tr><td>${fmtNum(i + 1)}</td><td>${escapeHtml(g.name)}</td><td>${fmtNum(g.count)}</td><td>${fmtMoney(Math.round(g.value))}</td><td>${fmtNum(g.lost)}</td><td>${fmtPct(g.all ? g.lost / g.all * 100 : NaN, 0)}</td></tr>`).join('')}</tbody>
+    </table></div>` : emptyChartHtml('مفيش طلبات في الفترة دي');
+    $('rptGovs').innerHTML = viewBoxHtml(
+      rankBarsHtml('gov', govRows, gm === 'value' ? (v) => fmtCompact(Math.round(v)) + ' ج.م' : (v) => arCount(v, 'طلب واحد', 'طلبين', 'طلبات', 'طلب')),
+      govTable);
+    applyViewMode('rptGovs');
+
+    // ---- cancelled / returned ----
+    const lost = list.filter(isLostOrder).sort((a, b) => orderTime(b) - orderTime(a));
+    const nCancelled = lost.filter(o => orderStatusKey(o) === 'cancelled').length;
+    const lostValue = lost.reduce((s, o) => s + orderValue(o), 0);
+    const cSub = $('rptCancelSub');
+    if (cSub) cSub.textContent = lost.length
+      ? 'ملغي: ' + fmtNum(nCancelled) + ' · مرتجع: ' + fmtNum(lost.length - nCancelled) + ' · قيمتهم: ' + fmtMoney(Math.round(lostValue)) +
+        ' · ' + fmtPct(lost.length / list.length * 100) + ' من طلبات الفترة. اضغط على رقم الطلب علشان تفتح تفاصيله.'
+      : 'مفيش طلبات ملغية أو مرتجعة في الفترة دي.';
+    const returnsByOrder = new Map();
+    try { (NanoStore.getReturns() || []).forEach(r => { if (r && r.order_number) returnsByOrder.set(String(r.order_number), r); }); } catch (e) {}
+    const reasonOf = (o) => {
+      if (orderStatusKey(o) === 'returned') {
+        const r = returnsByOrder.get(String(o.order_number));
+        return r && r.reason ? r.reason : '';
+      }
+      if (o.screenshot_status === 'rejected') return 'إيصال التحويل اترفض';
+      return '';
+    };
+    const byPay = {};
+    lost.forEach(o => { const k = PAY_SHORT[o.payment_method] || PAY_SHORT.cod; byPay[k] = (byPay[k] || 0) + 1; });
+    const payChips = Object.keys(byPay).sort((a, b) => byPay[b] - byPay[a])
+      .map(k => `<span class="rpt-chip">${escapeHtml(k)}: <b>${fmtNum(byPay[k])}</b></span>`).join('');
+    $('rptCancelled').innerHTML = lost.length ? `
+      <div class="rpt-chips" aria-label="حسب طريقة الدفع"><span class="rpt-chips-label">حسب طريقة الدفع:</span> ${payChips}</div>
+      <div class="orders-table-wrap"><table class="table rpt-data-table">
+        <thead><tr><th>رقم الطلب</th><th>العميل</th><th>المحافظة</th><th>الدفع</th><th>القيمة</th><th>الحالة</th><th>السبب</th><th>التاريخ</th></tr></thead>
+        <tbody>${lost.slice(0, 200).map(o => {
+          const st = orderStatusKey(o);
+          const reason = reasonOf(o);
+          return `<tr>
+            <td><button type="button" class="link-btn" data-open-order="${escapeHtml(o.order_number || '')}">${escapeHtml(o.order_number || '-')}</button></td>
+            <td>${escapeHtml(o.full_name || '')}</td>
+            <td>${escapeHtml(orderGov(o))}</td>
+            <td>${escapeHtml(PAY_SHORT[o.payment_method] || PAY_SHORT.cod)}</td>
+            <td>${fmtMoney(Math.round(orderValue(o)))}</td>
+            <td><span class="badge badge-${st}"><i class="fas ${st === 'returned' ? 'fa-rotate-left' : 'fa-ban'}" aria-hidden="true"></i> ${labelStatus(st)}</span></td>
+            <td class="rpt-reason">${reason ? escapeHtml(reason) : '<span class="muted">—</span>'}</td>
+            <td class="muted">${fmtDate(o.created_at)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>
+      ${lost.length > 200 ? `<p class="muted" style="margin-top:8px;">بيظهر أحدث ٢٠٠ طلب بس — ضيّق الفترة علشان تشوف الباقي.</p>` : ''}` : '';
+  }
+
+  // ---- tooltip (hover + keyboard focus); names go in with textContent ----
+  let _rptTipAnchor = null;
+  function showRptTip(el) {
+    const tip = $('rptTip');
+    const d = _rptTips.get(el.dataset.tip);
+    if (!tip || !d) return;
+    _rptTipAnchor = el;
+    tip.textContent = '';
+    const h = document.createElement('div');
+    h.className = 'rpt-tip-title';
+    h.textContent = d.title;
+    tip.appendChild(h);
+    d.rows.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'rpt-tip-row';
+      const k = document.createElement('span'); k.textContent = r[0];
+      const v = document.createElement('strong'); v.textContent = r[1];
+      row.append(k, v);
+      tip.appendChild(row);
+    });
+    tip.hidden = false;
+    const mark = el.querySelector('.rpt-bar, .rpt-rank-bar') || el.querySelector('.rpt-col-track') || el;
+    const rect = mark.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = rect.left + rect.width / 2 - tw / 2;
+    let y = rect.top - th - 10;
+    if (y < 8) y = rect.bottom + 10;
+    x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+    tip.style.left = Math.round(x) + 'px';
+    tip.style.top = Math.round(y) + 'px';
+  }
+  function hideRptTip() { const tip = $('rptTip'); if (tip) tip.hidden = true; _rptTipAnchor = null; }
+  // scrolling (also the scroll-into-view of a focused mark) keeps the tooltip on a focused mark, hides it otherwise
+  function onRptViewportChange() {
+    const tip = $('rptTip');
+    if (!tip || tip.hidden) return;
+    const ae = document.activeElement;
+    const focused = ae && ae.closest ? ae.closest('[data-tip]') : null;
+    if (focused && document.body.contains(focused)) showRptTip(focused);   // keyboard focus wins after a scroll
+    else hideRptTip();
+  }
+
+  (function bindReports() {
+    const pane = qs('.pane[data-pane="reports"]');
+    if (!pane) return;
+    const tip = $('rptTip');
+    if (tip && tip.parentNode !== document.body) document.body.appendChild(tip);   // position:fixed must not sit inside a transformed pane
+    const today = toDateInput(new Date());
+    ['rptFrom', 'rptTo'].forEach(id => { const el = $(id); if (el) { el.max = today; el.addEventListener('change', drawReports); } });
+    const range = $('rptRange');
+    if (range) range.addEventListener('change', () => {
+      const custom = range.value === 'custom';
+      qsa('.rpt-custom', pane).forEach(el => { el.hidden = !custom; });
+      if (custom && !getVal('rptFrom')) {
+        setVal('rptFrom', toDateInput(addDays(new Date(), -29)));
+        setVal('rptTo', toDateInput(new Date()));
+      }
+      drawReports();
+    });
+    const measure = $('rptMeasure');
+    if (measure) measure.addEventListener('change', drawReports);
+    pane.addEventListener('click', (e) => {
+      const toggle = e.target.closest('.rpt-view-toggle');
+      if (toggle) {
+        const id = toggle.dataset.viewTarget;
+        _rptTableMode[id] = !_rptTableMode[id];
+        applyViewMode(id);
+        hideRptTip();
+        return;
+      }
+      const ob = e.target.closest('[data-open-order]');
+      if (ob) openOrderByNumber(ob.dataset.openOrder);
+    });
+    pane.addEventListener('pointerover', (e) => { const m = e.target.closest('[data-tip]'); if (m) showRptTip(m); });
+    // only the mark the tooltip belongs to can close it (a focused mark keeps it while the page scrolls under the mouse)
+    pane.addEventListener('pointerout', (e) => {
+      const m = e.target.closest('[data-tip]');
+      if (m && m === _rptTipAnchor && !(e.relatedTarget && m.contains(e.relatedTarget))) hideRptTip();
+    });
+    pane.addEventListener('focusin', (e) => { const m = e.target.closest('[data-tip]'); if (m) showRptTip(m); });
+    pane.addEventListener('focusout', (e) => { const m = e.target.closest('[data-tip]'); if (m && m === _rptTipAnchor) hideRptTip(); });
+    window.addEventListener('scroll', onRptViewportChange, { passive: true, capture: true });
+    window.addEventListener('resize', onRptViewportChange, { passive: true });
+    // redraw once the width settles (label density depends on it)
+    let resizeTimer = null, lastW = window.innerWidth;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (Math.abs(window.innerWidth - lastW) < 40) return;
+        lastW = window.innerWidth;
+        if (pane.classList.contains('active') && _rptOrders.length) drawReports();
+      }, 250);
+    }, { passive: true });
+  })();
+
+  // =====================================================================
+  // 🛒 السلات المتروكة — اللي كتبوا رقمهم أو إيميلهم في الدفع وماكملوش
+  // =====================================================================
+  let _drafts = [];
+  const DRAFT_STATUS = {
+    open:      { label: 'محتاج متابعة', cls: 'badge-pending',    icon: 'fa-hourglass-half' },
+    contacted: { label: 'اتكلمنا معاه', cls: 'badge-processing', icon: 'fa-comments' },
+    converted: { label: 'اشترى',        cls: 'badge-delivered',  icon: 'fa-circle-check' },
+    dismissed: { label: 'اتجاهلت',      cls: 'badge-cancelled',  icon: 'fa-eye-slash' }
+  };
+  function draftCart(d) { return Array.isArray(d && d.cart) ? d.cart : []; }
+  function draftMessage(d) {
+    const items = draftCart(d).slice(0, 4).map(it => (it.name || 'جهاز') + ((Number(it.qty) || 1) > 1 ? ' (عدد ' + it.qty + ')' : '')).join('، ');
+    return (d.name ? 'أهلاً ' + d.name : 'أهلاً بحضرتك') + '، معاك فريق ' + BRAND_NAME + '.\n' +
+      'شفنا إنك كنت بتطلب ' + (items || 'من أجهزتنا') + ' من الموقع وماكملتش الطلب.\n' +
+      'لو عندك أي سؤال عن الجهاز أو حصلت مشكلة وإنت بتطلب، قولّنا وإحنا نساعدك تكمّل الطلب.';
+  }
+  async function renderDrafts() {
+    const wrap = $('draftsList');
+    if (!wrap) return;
+    wrap.innerHTML = loadingHtml();
+    try {
+      _drafts = await NanoStore.getCheckoutDrafts();
+    } catch (e) {
+      _drafts = [];
+      const st = $('draftsStats'); if (st) st.innerHTML = '';
+      wrap.innerHTML = dbNoticeHtml(e, 'renderDrafts');
+      return;
+    }
+    drawDraftStats();
+    drawDrafts();
+    setNavBadge('draftsBadge', _drafts.filter(d => (d.status || 'open') === 'open').length);
+  }
+  window.renderDrafts = renderDrafts;
+
+  function drawDraftStats() {
+    const el = $('draftsStats');
+    if (!el) return;
+    const by = (s) => _drafts.filter(d => (d.status || 'open') === s);
+    const sum = (arr) => arr.reduce((s, d) => s + (Number(d.subtotal) || 0), 0);
+    const open = by('open'), contacted = by('contacted'), converted = by('converted');
+    const recovered = converted.filter(d => d.contacted_at);
+    const rate = _drafts.length ? converted.length / _drafts.length * 100 : NaN;
+    const tiles = [
+      { icon: 'fa-hourglass-half', label: 'محتاجين متابعة', value: fmtNum(open.length), sub: 'قيمة سلاتهم ' + fmtMoney(Math.round(sum(open))) },
+      { icon: 'fa-comments', label: 'اتكلمنا معاهم ولسه ماطلبوش', value: fmtNum(contacted.length), sub: 'قيمة سلاتهم ' + fmtMoney(Math.round(sum(contacted))) },
+      { icon: 'fa-hand-holding-dollar', label: 'اشتروا بعد ما كلمناهم', value: fmtNum(recovered.length), sub: 'قيمة سلاتهم ' + fmtMoney(Math.round(sum(recovered))) },
+      { icon: 'fa-chart-line', label: 'نسبة اللي كمّلوا الطلب', value: fmtPct(rate), sub: fmtNum(converted.length) + ' من ' + fmtNum(_drafts.length) + ' بدأوا صفحة الدفع (آخر ٩٠ يوم)' }
+    ];
+    el.innerHTML = tiles.map(t => `
+      <div class="stat-card rpt-kpi">
+        <div class="rpt-kpi-label"><i class="fas ${t.icon}" aria-hidden="true"></i> ${t.label}</div>
+        <div class="rpt-kpi-value">${t.value}</div>
+        <div class="rpt-kpi-sub">${t.sub}</div>
+      </div>`).join('');
+  }
+
+  function drawDrafts() {
+    const wrap = $('draftsList');
+    if (!wrap) return;
+    const q = String(getVal('draftsSearch') || '').trim().toLowerCase();
+    const st = getVal('draftsFilter');
+    let list = _drafts.slice();
+    if (st) list = list.filter(d => (d.status || 'open') === st);
+    if (q) list = list.filter(d => [d.name, d.phone, d.email, d.governorate, d.order_number]
+      .some(x => String(x || '').toLowerCase().includes(q)));
+    if (!list.length) {
+      const msg = !_drafts.length
+        ? 'لسه مفيش سلات متروكة. أول ما عميل يكتب رقمه أو إيميله في صفحة الدفع وما يكمّلش، هيظهر هنا.'
+        : (q ? 'مفيش نتايج للبحث ده.' : 'مفيش سلات في الحالة دي.');
+      wrap.innerHTML = `<div class="rpt-empty"><i class="fas fa-cart-arrow-down" aria-hidden="true"></i><p>${msg}</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div class="orders-table-wrap" style="overflow-x:auto;"><table class="table drafts-table">
+      <thead><tr><th>العميل</th><th>التواصل</th><th>السلة</th><th>القيمة</th><th>آخر نشاط</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${list.map(draftRowHtml).join('')}</tbody>
+    </table></div>`;
+  }
+
+  function draftRowHtml(d) {
+    const st = DRAFT_STATUS[d.status] ? d.status : 'open';
+    const id = escapeHtml(d.id);
+    const cart = draftCart(d);
+    const cartHtml = cart.length
+      ? cart.slice(0, 3).map(it => `<div class="draft-item">${escapeHtml(it.name || 'منتج')}${it.color ? ` <small>(${escapeHtml(it.color)})</small>` : ''} <b>×${fmtNum(Number(it.qty) || 1)}</b></div>`).join('') +
+        (cart.length > 3 ? `<small class="muted">+${fmtNum(cart.length - 3)} منتج تاني</small>` : '')
+      : '<span class="muted">—</span>';
+    const msg = draftMessage(d);
+    const wa = d.phone ? waLink(d.phone, msg) : '';
+    const mail = d.email ? 'mailto:' + encodeURIComponent(d.email) + '?subject=' + encodeURIComponent('بخصوص طلبك من ' + BRAND_NAME) + '&body=' + encodeURIComponent(msg) : '';
+    const statusCell = st === 'converted'
+      ? `<span class="badge badge-delivered"><i class="fas fa-circle-check" aria-hidden="true"></i> اشترى</span>
+         ${d.order_number ? `<button type="button" class="link-btn" data-open-order="${escapeHtml(d.order_number)}">طلب ${escapeHtml(d.order_number)}</button>` : ''}`
+      : `<select class="form-select draft-status" data-act="status" data-id="${id}" aria-label="حالة السلة">
+          ${['open', 'contacted', 'dismissed'].map(s => `<option value="${s}"${s === st ? ' selected' : ''}>${DRAFT_STATUS[s].label}</option>`).join('')}
+        </select>
+        ${d.contacted_at ? `<small class="muted" title="${escapeHtml(fmtDate(d.contacted_at))}">اتكلمنا ${escapeHtml(relTime(d.contacted_at))}</small>` : ''}`;
+    return `<tr class="draft-row is-${st}">
+      <td>
+        <strong>${escapeHtml(d.name || 'من غير اسم')}</strong>
+        ${d.governorate ? `<div class="muted">${escapeHtml(d.governorate)}</div>` : ''}
+        ${d.admin_note ? `<div class="row-note"><i class="fas fa-note-sticky" aria-hidden="true"></i> ${escapeHtml(d.admin_note)}</div>` : ''}
+      </td>
+      <td class="draft-contact">
+        ${d.phone ? `<a href="tel:${escapeHtml(d.phone)}" class="phone-pill"><i class="fas fa-phone"></i> ${escapeHtml(d.phone)}</a>` : ''}
+        ${d.email ? `<div class="draft-email" dir="ltr">${escapeHtml(d.email)}</div>` : ''}
+      </td>
+      <td class="draft-cart">${cartHtml}</td>
+      <td class="nowrap"><strong>${fmtMoney(Math.round(Number(d.subtotal) || 0))}</strong></td>
+      <td class="muted" title="${escapeHtml(fmtDate(d.updated_at || d.created_at))}">${escapeHtml(relTime(d.updated_at || d.created_at))}</td>
+      <td class="draft-status-cell">${statusCell}</td>
+      <td>
+        <div class="row-actions">
+          ${wa ? `<a class="btn btn-sm btn-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener" data-act="contact" data-id="${id}" title="كلّمه على واتساب برسالة جاهزة"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}
+          ${mail ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(mail)}" data-act="contact" data-id="${id}" title="ابعتله إيميل برسالة جاهزة" aria-label="إيميل"><i class="fas fa-envelope"></i></a>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-act="note" data-id="${id}" title="ملاحظة ليك" aria-label="ملاحظة"><i class="fas fa-note-sticky"></i></button>
+          <button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="${id}" title="حذف" aria-label="حذف"><i class="fas fa-trash"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }
+
+  async function patchDraft(id, patch, okMsg) {
+    try {
+      const row = await NanoStore.updateCheckoutDraft(id, patch);
+      const i = _drafts.findIndex(d => d.id === id);
+      if (i >= 0) _drafts[i] = Object.assign({}, _drafts[i], row || patch);
+      if (okMsg) toast(okMsg);
+    } catch (e) {
+      if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(e, 'فشل الحفظ'), 'error');
+    }
+    drawDraftStats();
+    drawDrafts();
+    setNavBadge('draftsBadge', _drafts.filter(d => (d.status || 'open') === 'open').length);
+  }
+
+  (function bindDrafts() {
+    const wrap = $('draftsList');
+    if (!wrap) return;
+    const search = $('draftsSearch'), filter = $('draftsFilter');
+    if (search) search.addEventListener('input', drawDrafts);
+    if (filter) filter.addEventListener('change', drawDrafts);
+    wrap.addEventListener('click', (e) => {
+      const ob = e.target.closest('[data-open-order]');
+      if (ob) { openOrderByNumber(ob.dataset.openOrder); return; }
+      const b = e.target.closest('[data-act]');
+      if (!b || b.tagName === 'SELECT') return;
+      const d = _drafts.find(x => x.id === b.dataset.id);
+      if (!d) return;
+      if (b.dataset.act === 'contact') {
+        // the link opens WhatsApp / the mail app; we only mark the cart as contacted
+        if ((d.status || 'open') === 'open') patchDraft(d.id, { status: 'contacted', contacted_at: new Date().toISOString() });
+      } else if (b.dataset.act === 'note') {
+        const note = prompt('ملاحظة على العميل ده (بتظهر ليك بس):', d.admin_note || '');
+        if (note === null) return;
+        patchDraft(d.id, { admin_note: note.trim().slice(0, 1000) || null }, 'تم حفظ الملاحظة');
+      } else if (b.dataset.act === 'delete') {
+        if (!confirm('تمسح السلة دي؟ مش هتقدر ترجّعها.')) return;
+        NanoStore.deleteCheckoutDraft(d.id).then(() => {
+          _drafts = _drafts.filter(x => x.id !== d.id);
+          drawDraftStats(); drawDrafts();
+          setNavBadge('draftsBadge', _drafts.filter(x => (x.status || 'open') === 'open').length);
+          toast('تم الحذف');
+        }).catch(err => { if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(err, 'فشل الحذف'), 'error'); });
+      }
+    });
+    wrap.addEventListener('change', (e) => {
+      const s = e.target.closest('select[data-act="status"]');
+      if (!s) return;
+      const d = _drafts.find(x => x.id === s.dataset.id);
+      if (!d) return;
+      const patch = { status: s.value };
+      if (s.value === 'contacted' && !d.contacted_at) patch.contacted_at = new Date().toISOString();
+      patchDraft(d.id, patch, 'تم تحديث الحالة');
+    });
+  })();
+
+  // =====================================================================
+  // 🛠️ طلبات الصيانة (من صفحة الضمان والصيانة)
+  // =====================================================================
+  let _maint = [];
+  const MAINT_STATUS = {
+    new:         { label: 'جديد',          cls: 'badge-pending',    icon: 'fa-circle-exclamation' },
+    in_progress: { label: 'جاري المتابعة', cls: 'badge-processing', icon: 'fa-screwdriver-wrench' },
+    resolved:    { label: 'اتحل',          cls: 'badge-delivered',  icon: 'fa-circle-check' },
+    rejected:    { label: 'مرفوض',         cls: 'badge-cancelled',  icon: 'fa-circle-xmark' }
+  };
+  function maintMessage(m) {
+    return (m.name ? 'أهلاً ' + m.name : 'أهلاً بحضرتك') + '، معاك فريق الصيانة في ' + BRAND_NAME + '.\n' +
+      'وصلنا طلب الصيانة بتاعك' + (m.device ? ' بخصوص ' + m.device : '') + (m.order_number ? ' (طلب رقم ' + m.order_number + ')' : '') + '.\n' +
+      'ممكن تبعتلنا صور أو فيديو قصير يوضّح المشكلة علشان نقدر نساعدك بسرعة؟';
+  }
+  async function renderMaintenance() {
+    const wrap = $('maintList');
+    if (!wrap) return;
+    wrap.innerHTML = loadingHtml();
+    try {
+      _maint = await NanoStore.getMaintenanceRequests();
+    } catch (e) {
+      _maint = [];
+      wrap.innerHTML = dbNoticeHtml(e, 'renderMaintenance');
+      return;
+    }
+    drawMaintenance();
+    setNavBadge('maintBadge', _maint.filter(m => (m.status || 'new') === 'new').length);
+  }
+  window.renderMaintenance = renderMaintenance;
+
+  function drawMaintenance() {
+    const wrap = $('maintList');
+    if (!wrap) return;
+    const q = String(getVal('maintSearch') || '').trim().toLowerCase();
+    const st = getVal('maintFilter');
+    let list = _maint.slice();
+    if (st === 'active') list = list.filter(m => ['new', 'in_progress'].includes(m.status || 'new'));
+    else if (st) list = list.filter(m => (m.status || 'new') === st);
+    if (q) list = list.filter(m => [m.name, m.phone, m.order_number, m.device, m.problem]
+      .some(x => String(x || '').toLowerCase().includes(q)));
+    if (!list.length) {
+      const msg = !_maint.length
+        ? 'لسه مفيش طلبات صيانة. العملاء بيبعتوها من صفحة «الضمان والصيانة» في الموقع.'
+        : (q ? 'مفيش نتايج للبحث ده.' : 'مفيش طلبات في الحالة دي.');
+      wrap.innerHTML = `<div class="rpt-empty"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><p>${msg}</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div class="orders-table-wrap" style="overflow-x:auto;"><table class="table maint-table">
+      <thead><tr><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>المشكلة</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${list.map(m => {
+        const st = MAINT_STATUS[m.status] ? m.status : 'new';
+        const id = escapeHtml(m.id);
+        const wa = waLink(m.phone, maintMessage(m));
+        return `<tr class="maint-row is-${st}">
+          <td class="muted" title="${escapeHtml(fmtDate(m.created_at))}">${escapeHtml(relTime(m.created_at))}</td>
+          <td>
+            <strong>${escapeHtml(m.name || '')}</strong>
+            <div><a href="tel:${escapeHtml(m.phone || '')}" class="phone-pill"><i class="fas fa-phone"></i> ${escapeHtml(m.phone || '')}</a></div>
+            ${m.admin_note ? `<div class="row-note"><i class="fas fa-note-sticky" aria-hidden="true"></i> ${escapeHtml(m.admin_note)}</div>` : ''}
+          </td>
+          <td>
+            ${m.device ? escapeHtml(m.device) : '<span class="muted">—</span>'}
+            ${m.order_number ? `<div><button type="button" class="link-btn" data-open-order="${escapeHtml(m.order_number)}">طلب ${escapeHtml(m.order_number)}</button></div>` : ''}
+          </td>
+          <td class="maint-problem"><div>${escapeHtml(m.problem || '')}</div></td>
+          <td>
+            <select class="form-select draft-status" data-act="status" data-id="${id}" aria-label="حالة طلب الصيانة">
+              ${Object.keys(MAINT_STATUS).map(s => `<option value="${s}"${s === st ? ' selected' : ''}>${MAINT_STATUS[s].label}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <div class="row-actions">
+              ${wa ? `<a class="btn btn-sm btn-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener" data-act="contact" data-id="${id}" title="كلّمه على واتساب"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-act="note" data-id="${id}" title="ملاحظة ليك" aria-label="ملاحظة"><i class="fas fa-note-sticky"></i></button>
+              <button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="${id}" title="حذف" aria-label="حذف"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  async function patchMaint(id, patch, okMsg) {
+    try {
+      const row = await NanoStore.updateMaintenanceRequest(id, patch);
+      const i = _maint.findIndex(m => m.id === id);
+      if (i >= 0) _maint[i] = Object.assign({}, _maint[i], row || patch);
+      if (okMsg) toast(okMsg);
+    } catch (e) {
+      if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(e, 'فشل الحفظ'), 'error');
+    }
+    drawMaintenance();
+    setNavBadge('maintBadge', _maint.filter(m => (m.status || 'new') === 'new').length);
+  }
+
+  (function bindMaintenance() {
+    const wrap = $('maintList');
+    if (!wrap) return;
+    const search = $('maintSearch'), filter = $('maintFilter');
+    if (search) search.addEventListener('input', drawMaintenance);
+    if (filter) filter.addEventListener('change', drawMaintenance);
+    wrap.addEventListener('click', (e) => {
+      const ob = e.target.closest('[data-open-order]');
+      if (ob) { openOrderByNumber(ob.dataset.openOrder); return; }
+      const b = e.target.closest('[data-act]');
+      if (!b || b.tagName === 'SELECT') return;
+      const m = _maint.find(x => x.id === b.dataset.id);
+      if (!m) return;
+      if (b.dataset.act === 'contact') {
+        if ((m.status || 'new') === 'new') patchMaint(m.id, { status: 'in_progress' });
+      } else if (b.dataset.act === 'note') {
+        const note = prompt('ملاحظة على طلب الصيانة ده (بتظهر ليك بس):', m.admin_note || '');
+        if (note === null) return;
+        patchMaint(m.id, { admin_note: note.trim().slice(0, 1000) || null }, 'تم حفظ الملاحظة');
+      } else if (b.dataset.act === 'delete') {
+        if (!confirm('تمسح طلب الصيانة ده؟ مش هتقدر ترجّعه.')) return;
+        NanoStore.deleteMaintenanceRequest(m.id).then(() => {
+          _maint = _maint.filter(x => x.id !== m.id);
+          drawMaintenance();
+          setNavBadge('maintBadge', _maint.filter(x => (x.status || 'new') === 'new').length);
+          toast('تم الحذف');
+        }).catch(err => { if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(err, 'فشل الحذف'), 'error'); });
+      }
+    });
+    wrap.addEventListener('change', (e) => {
+      const s = e.target.closest('select[data-act="status"]');
+      if (s) patchMaint(s.dataset.id, { status: s.value }, 'تم تحديث الحالة');
+    });
+  })();
+
+  // sidebar counters for the two new lists (quietly hidden until the SQL file is run)
+  let _extraBadgesBusy = false;
+  async function updateExtraBadges() {
+    if (_extraBadgesBusy || !window.NanoStore || typeof NanoStore.getCheckoutDrafts !== 'function') return;
+    _extraBadgesBusy = true;
+    try {
+      try {
+        const d = await NanoStore.getCheckoutDrafts();
+        setNavBadge('draftsBadge', d.filter(x => (x.status || 'open') === 'open').length);
+      } catch (e) { setNavBadge('draftsBadge', 0); }
+      try {
+        const m = await NanoStore.getMaintenanceRequests();
+        setNavBadge('maintBadge', m.filter(x => (x.status || 'new') === 'new').length);
+      } catch (e) { setNavBadge('maintBadge', 0); }
+    } finally { _extraBadgesBusy = false; }
+  }
+
+  // =====================================================================
+  // 🛡️ محرر صفحة «الضمان والصيانة» (settings.warranty → warranty.html)
+  // =====================================================================
+  function warrantyDefaults() {
+    const w = SITE.warranty || {};
+    const arr = (v) => Array.isArray(v) ? v.slice() : [];
+    return { duration: w.duration || '', covered: arr(w.covered), not_covered: arr(w.not_covered), steps: arr(w.steps), note: w.note || '' };
+  }
+  function currentWarranty() {
+    const d = warrantyDefaults();
+    let s = null;
+    try { s = (NanoStore.getSettings() || {}).warranty; } catch (e) {}
+    if (!s || typeof s !== 'object') return d;
+    const arr = (v, fb) => Array.isArray(v) ? v.map(x => String(x || '').trim()).filter(Boolean) : fb;
+    return {
+      duration: typeof s.duration === 'string' ? s.duration : d.duration,
+      covered: arr(s.covered, d.covered),
+      not_covered: arr(s.not_covered, d.not_covered),
+      steps: arr(s.steps, d.steps),
+      note: typeof s.note === 'string' ? s.note : d.note
+    };
+  }
+  function fillWarrantyForm(w) {
+    setVal('w_duration', w.duration);
+    setVal('w_covered', w.covered.join('\n'));
+    setVal('w_not_covered', w.not_covered.join('\n'));
+    setVal('w_steps', w.steps.join('\n'));
+    setVal('w_note', w.note);
+  }
+  function loadWarrantyPage() { fillWarrantyForm(currentWarranty()); }
+  function warrantyLines(id, maxLines) {
+    return String(getVal(id) || '').split(/\r?\n/)
+      .map(s => s.replace(/^\s*(?:[-•*–]|\d+[.)-])\s*/, '').trim())
+      .filter(Boolean).slice(0, maxLines).map(s => s.slice(0, 300));
+  }
+  window.saveWarrantyPage = async function() {
+    const warranty = {
+      duration: String(getVal('w_duration') || '').trim().slice(0, 200),
+      covered: warrantyLines('w_covered', 15),
+      not_covered: warrantyLines('w_not_covered', 15),
+      steps: warrantyLines('w_steps', 10),
+      note: String(getVal('w_note') || '').trim().slice(0, 600),
+      updated_at: new Date().toISOString()
+    };
+    if (!warranty.covered.length || !warranty.steps.length) {
+      toast('اكتب نقطة واحدة على الأقل في «الضمان بيغطي» وفي «خطوات طلب الصيانة»', 'error');
+      return;
+    }
+    try {
+      await NanoStore.saveSettings({ warranty });
+      fillWarrantyForm(warranty);
+      toast('✅ تم الحفظ — صفحة الضمان اتحدثت');
+    } catch (e) { toast(errMsg(e, 'فشل الحفظ'), 'error'); }
+  };
+  window.resetWarrantyPage = function() {
+    if (!confirm('ترجّع النص المبدئي في الخانات؟ (مش هيتحفظ غير لما تدوس «حفظ»)')) return;
+    fillWarrantyForm(warrantyDefaults());
+    toast('رجّعنا النص المبدئي — دوس «حفظ» علشان يتطبّق', 'info');
+  };
+
   // Sidebar links
   qsa('.sidebar-link[data-page]').forEach(l => l.addEventListener('click', () => goPage(l.dataset.page)));
 
@@ -3024,7 +4022,18 @@
   function initAdmin() {
     renderDashboard();
     bindFilePickers();
+    // the new lists need the live database: count them once it is ready, and when the tab comes back
+    setTimeout(updateExtraBadges, 1200);
   }
+  document.addEventListener('rody:data-fresh', () => {
+    updateExtraBadges();
+    const active = qs('.pane.active');
+    const page = active && active.dataset.pane;
+    if (page === 'reports') renderReports();
+    if (page === 'drafts') renderDrafts();
+    if (page === 'maintenance') renderMaintenance();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateExtraBadges(); });
 
   document.addEventListener('DOMContentLoaded', () => {
     if (NanoStore.isLoggedIn()) showAdmin();
@@ -3046,6 +4055,12 @@
         if (page === 'returns') renderReturns();
         if (page === 'orders') renderOrders();
         if (page === 'customers') renderCustomers();
+        if (evt === 'rody:orders-updated') {
+          // a new order closes the matching abandoned cart on the server
+          if (page === 'reports') renderReports();
+          if (page === 'drafts') renderDrafts();
+          else updateExtraBadges();
+        }
         if (page === 'customer-service') loadCustomerService();
       });
     });

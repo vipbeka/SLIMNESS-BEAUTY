@@ -763,3 +763,162 @@ a:hover { color: var(--brand); }
   .customer-service-faq-row { grid-template-columns: 1fr; }
   .customer-service-faq-row .btn-rm { justify-self: start; }
 }
+
+/* =====================================================================
+   📊 Sales report · 🛒 abandoned checkouts · 🛠️ maintenance requests
+   Charts: one series colour (#0F9BA8, checked on white), bars ≤24px with a
+   4px rounded data end and a square baseline, hairline gridlines,
+   values in text colours only. Admin has no dark mode.
+   ===================================================================== */
+.muted { color: var(--text-3); }
+.link-btn {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: var(--brand-3); font-weight: 800; text-decoration: underline; cursor: pointer;
+}
+.link-btn:hover { color: var(--brand-dark); }
+.link-btn:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; border-radius: 4px; }
+
+/* ---- filters (one row above every chart) ---- */
+.rpt-filters {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow-1);
+}
+.rpt-filter { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 800; color: var(--text-2); }
+.rpt-filter[hidden] { display: none !important; }
+.rpt-filter .form-select, .rpt-filter .form-input { min-width: 150px; padding: 8px 12px; font-size: 0.88rem; }
+.rpt-range-label { margin-inline-start: auto; align-self: center; font-size: 0.84rem; font-weight: 800; color: var(--text-2); }
+.rpt-note { display: flex; gap: 6px; align-items: baseline; font-size: 0.8rem; color: var(--text-3); margin: 0 4px 14px; line-height: 1.7; }
+
+/* ---- stat tiles: label / value / delta ---- */
+.rpt-kpis { margin-bottom: 18px; }
+/* decorations.css lays .stat-card out as a row (icon | text); these tiles stack label / value / delta */
+.stat-card.rpt-kpi { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 18px; }
+.rpt-kpi-label { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 800; color: var(--text-2); }
+.rpt-kpi-label i { color: var(--brand); }
+.rpt-kpi-value { font-size: 1.55rem; font-weight: 900; color: var(--text); margin: 8px 0 2px; line-height: 1.3; }
+.rpt-kpi-sub { font-size: 0.8rem; font-weight: 700; color: var(--text-3); }
+.rpt-delta { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; font-size: 0.78rem; font-weight: 800; line-height: 1.55; }
+.rpt-delta.is-good { color: #047857; }
+.rpt-delta.is-bad { color: #b91c1c; }
+.rpt-delta.is-flat { color: var(--text-3); }
+.rpt-loading { grid-column: 1 / -1; text-align: center; padding: 28px; color: var(--text-3); font-weight: 700; }
+
+/* ---- cards ---- */
+.rpt-card .card-head { margin-bottom: 6px; }
+.rpt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+.rpt-grid-2 > .card { margin-bottom: 0; }
+@media (max-width: 1180px) { .rpt-grid-2 { grid-template-columns: 1fr; } }
+.rpt-view-toggle[aria-pressed="true"] { background: var(--brand-light); border-color: var(--brand); color: var(--brand-dark); }
+.rpt-empty { text-align: center; padding: 34px 12px; color: var(--text-3); font-weight: 700; }
+.rpt-empty i { font-size: 1.7rem; color: var(--brand); opacity: 0.55; margin-bottom: 8px; display: block; }
+
+/* ---- trend columns (time flows right → left, oldest on the right) ---- */
+.rpt-trend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding-top: 22px; }
+.rpt-yaxis { position: relative; height: 220px; min-width: 40px; }
+.rpt-yaxis span {
+  position: absolute; inset-inline-end: 0; transform: translateY(50%);
+  font-size: 0.72rem; font-weight: 700; color: var(--text-3); white-space: nowrap; line-height: 1;
+}
+.rpt-plot { position: relative; min-width: 0; }
+.rpt-gridlines { position: absolute; inset: 0 0 auto 0; height: 220px; pointer-events: none; }
+.rpt-gridlines span { position: absolute; inset-inline: 0; height: 0; border-top: 1px solid #E3EAF0; }
+.rpt-gridlines span.is-base { border-top-color: #A9B8C6; }
+.rpt-cols { position: relative; display: flex; align-items: stretch; gap: 2px; }
+.rpt-col {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  border-radius: 8px; cursor: default; outline: none;
+}
+.rpt-col-track { position: relative; width: 100%; height: 220px; display: flex; align-items: flex-end; justify-content: center; }
+.rpt-col:hover .rpt-col-track, .rpt-col:focus-visible .rpt-col-track { background: rgba(var(--accent-rgb), 0.07); border-radius: 6px 6px 0 0; }
+.rpt-col:focus-visible { box-shadow: 0 0 0 2px var(--brand-dark); }
+.rpt-bar { display: block; width: min(24px, 72%); background: #0F9BA8; border-radius: 4px 4px 0 0; }
+.rpt-col-val {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 0.74rem; font-weight: 900; color: var(--text); white-space: nowrap; pointer-events: none;
+}
+.rpt-col-x {
+  display: flex; justify-content: center; width: 0; overflow: visible;   /* centred under its column, may overhang */
+  min-height: 1.4em; margin-top: 6px; font-size: 0.7rem; font-weight: 700;
+  color: var(--text-3); white-space: nowrap;
+}
+
+/* ---- ranked horizontal bars ---- */
+.rpt-rank { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.rpt-rank-row {
+  display: grid; grid-template-columns: minmax(92px, 34%) minmax(0, 1fr) 76px; align-items: center; gap: 10px;
+  padding: 7px 8px; border-radius: 10px; outline: none;
+}
+.rpt-rank-row:hover, .rpt-rank-row:focus-visible { background: rgba(var(--accent-rgb), 0.07); }
+.rpt-rank-row:focus-visible { box-shadow: 0 0 0 2px var(--brand-dark); }
+.rpt-rank-name { font-size: 0.86rem; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpt-rank-track { display: block; height: 18px; }
+.rpt-rank-bar { display: block; height: 100%; background: #0F9BA8; border-radius: 4px 0 0 4px; } /* RTL: the data end is on the left */
+.rpt-rank-row.is-other { margin-top: 6px; border-top: 1px dashed var(--border); border-radius: 0 0 10px 10px; padding-top: 10px; }
+.rpt-rank-row.is-other .rpt-rank-name { color: var(--text-2); }
+.rpt-rank-row.is-other .rpt-rank-bar { background: #7D8B99; }
+.rpt-rank-val { font-size: 0.8rem; font-weight: 900; color: var(--text); white-space: nowrap; text-align: end; }
+
+/* ---- tooltip (hover + keyboard focus) ---- */
+.rpt-tip {
+  position: fixed; z-index: 9500; pointer-events: none; max-width: 280px;
+  background: #0F1D33; color: #fff; border-radius: 10px; padding: 9px 12px;
+  font-size: 0.8rem; line-height: 1.55; box-shadow: 0 10px 26px rgba(7, 18, 38, 0.28);
+}
+.rpt-tip-title { font-weight: 900; margin-bottom: 4px; }
+.rpt-tip-row { display: flex; justify-content: space-between; gap: 16px; }
+.rpt-tip-row span { color: #C9D6E2; }
+.rpt-tip-row strong { font-weight: 900; }
+
+/* ---- tables (table view + cancelled list) ---- */
+.rpt-data-table th, .rpt-data-table td { white-space: nowrap; padding: 10px; }
+.rpt-data-table thead th { white-space: normal; line-height: 1.4; vertical-align: bottom; }
+.rpt-data-table tfoot th { background: var(--bg-2); color: var(--text); font-weight: 900; }
+.rpt-data-table .rpt-reason { white-space: normal; min-width: 180px; max-width: 320px; font-size: 0.84rem; }
+.rpt-data-table .badge i { margin-inline-end: 3px; }
+.rpt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.rpt-chips-label { font-size: 0.8rem; font-weight: 800; color: var(--text-2); }
+.rpt-chip { font-size: 0.78rem; font-weight: 700; color: var(--text-2); background: var(--bg-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+.rpt-chip b { color: var(--text); }
+
+/* ---- database notice (SQL file not run yet / no connection) ---- */
+.db-notice {
+  display: flex; gap: 14px; align-items: flex-start; padding: 18px;
+  border-radius: 14px; border: 1px solid #fecaca; background: rgba(254, 226, 226, 0.5); color: #7f1d1d;
+}
+.db-notice.is-setup { border-color: rgba(var(--accent-rgb), 0.45); background: var(--brand-light); color: var(--brand-dark); }
+.db-notice > i { font-size: 1.5rem; margin-top: 2px; }
+.db-notice strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+.db-notice p { font-size: 0.88rem; line-height: 1.8; margin-bottom: 10px; word-break: break-word; }
+
+/* ---- abandoned checkouts + maintenance lists ---- */
+.drafts-table td, .maint-table td { vertical-align: top; }
+.draft-row.is-converted, .draft-row.is-dismissed, .maint-row.is-resolved, .maint-row.is-rejected { background: rgba(var(--light-rgb), 0.7); }
+.draft-item { font-size: 0.84rem; line-height: 1.6; }
+.draft-item small { color: var(--text-3); }
+.draft-cart { min-width: 180px; }
+.draft-email { font-size: 0.8rem; color: var(--text-2); margin-top: 6px; text-align: left; overflow-wrap: anywhere; }
+.draft-contact { min-width: 200px; }
+.drafts-table .nowrap, .maint-table .nowrap { white-space: nowrap; }
+.draft-status { width: auto; min-width: 140px; padding: 7px 10px; font-size: 0.84rem; }
+.draft-status-cell { min-width: 150px; }
+.draft-status-cell small { display: block; margin-top: 4px; font-size: 0.74rem; }
+.draft-status-cell .link-btn { display: block; margin-top: 6px; font-size: 0.82rem; }
+.row-note {
+  margin-top: 6px; font-size: 0.78rem; color: #92400e; background: #fef3c7;
+  border-radius: 8px; padding: 4px 8px; max-width: 260px; white-space: pre-line;
+}
+.row-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.btn-wa { background: #13803F; color: #fff; border-color: #13803F; text-decoration: none; }   /* white text ≥ 4.5:1 */
+.btn-wa:hover { background: #0F6A34; }
+.maint-problem { min-width: 220px; max-width: 360px; }
+.maint-problem > div { max-height: 96px; overflow: auto; font-size: 0.86rem; line-height: 1.7; white-space: pre-line; }
+
+@media (max-width: 640px) {
+  .rpt-filters { padding: 10px; }
+  .rpt-filter { flex: 1 1 140px; }
+  .rpt-filter .form-select, .rpt-filter .form-input { min-width: 0; width: 100%; }
+  .rpt-range-label { margin-inline-start: 0; width: 100%; }
+  .rpt-yaxis { min-width: 32px; }
+  .rpt-rank-row { grid-template-columns: minmax(80px, 38%) minmax(0, 1fr) 62px; gap: 8px; }
+}

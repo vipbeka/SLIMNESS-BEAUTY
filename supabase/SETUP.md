@@ -25,6 +25,18 @@ Until these steps are done, the store runs **offline**:
    - `rody_create_order`, callable only by the service role, so only by the edge function.
    - A realtime publication.
    - A public storage bucket called `products`. Customers can upload only to `payment-screenshots/` and `returns/`.
+4. Paste all of `supabase/security-hardening.sql` and run it (rate limits and the `sbt_*` helper functions).
+5. Paste all of `supabase/abandoned-carts-and-maintenance.sql` and run it. It is safe to run again, and needs steps 2 and 4 first. It creates:
+   - `checkout_drafts`: the phone/email a customer typed in checkout before finishing the order. Admin pages: «السلات المتروكة».
+     - Written only through the public RPC `sbt_save_checkout_draft`, which is rate-limited and computes the subtotal on the server.
+     - Only admins can read it.
+     - Marked as converted automatically when an order arrives with the same phone or email (for drafts from the last 30 days).
+     - Deleted after 90 days without changes.
+   - `maintenance_requests`: the form on `/warranty`. Admin page: «طلبات الصيانة».
+     - The public can only insert a new request: name, phone, order number, device and problem.
+     - Limited to 3 an hour per phone and 10 an hour per IP.
+     - Only admins can read and update requests.
+   - Until this file is run, those two admin pages show a notice telling the admin to run it. The checkout and the `/warranty` form keep working, and the form falls back to WhatsApp.
 
 ## 3. Admin user
 1. Go to **Authentication → Users → Add user**. Enter the admin email and a strong password, and tick "auto confirm".
@@ -74,6 +86,7 @@ That is the only file to edit. After reload, the store reads products and settin
 - Edge functions deployed: `submit-order`, `trigger-seo-build` (verify_jwt on).
 - `js/site-config.js` points at the project with the public anon key; `.firebaserc` default = `venrix`.
 - Still to do by the owner:
+  0. SQL Editor: run `supabase/abandoned-carts-and-maintenance.sql` (abandoned carts + maintenance requests). Not applied yet.
   1. Auth → Providers/Sign In: turn OFF "Allow new users to sign up".
   2. Auth → Users → Add user for the admin, then add the row to `public.admin_users`.
   3. Edge function secrets: `ALLOWED_ORIGIN` (the domain), `GITHUB_TOKEN_SEO`, `GITHUB_REPO`, optional `TURNSTILE_SECRET`.

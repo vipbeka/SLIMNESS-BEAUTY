@@ -1164,6 +1164,11 @@ window.SBT_setImgSrc = function (el, url) {
 
     const canBuy = mto || stock > 0;
     const directLink = productUrl(_qvProductId);
+    // الضمان: مدة الجهاز نفسه، وإلا المدة العامة من «صفحة الضمان والصيانة» (لو الأدمن كاتبها)
+    const savedWarranty = SETTINGS.warranty;
+    const warrantyText = String(p.warranty || '').trim() || (savedWarranty && typeof savedWarranty.duration === 'string'
+      ? savedWarranty.duration.trim()
+      : String((SITE.warranty && SITE.warranty.duration) || '').trim());
 
     body.innerHTML = `
       <div class="pd-grid">
@@ -1191,6 +1196,7 @@ window.SBT_setImgSrc = function (el, url) {
             ${!mto ? `<div class="pd-meta-item"><strong>المخزون</strong><span style="color:${stock>0?'var(--success)':'var(--error)'}">${stock>0 ? stock + ' متاح' : 'نفدت الكمية'}</span></div>` : `<div class="pd-meta-item"><strong>النوع</strong><span>بالحجز / صناعة خاصة</span></div>`}
             ${p.weight ? `<div class="pd-meta-item"><strong>الوزن</strong><span>${escapeHtml(p.weight)}</span></div>` : ''}
             ${p.pieces ? `<div class="pd-meta-item"><strong>عدد القطع</strong><span>${escapeHtml(p.pieces)}</span></div>` : ''}
+            ${warrantyText ? `<div class="pd-meta-item pd-meta-warranty"><strong>الضمان</strong><span>${escapeHtml(warrantyText)}</span><a class="pd-meta-link" href="warranty.html">الضمان بيغطي إيه وإزاي تطلب صيانة</a></div>` : ''}
           </div>
 
           <div class="qty-row">
@@ -1745,6 +1751,93 @@ window.SBT_setImgSrc = function (el, url) {
     }
   };
 
+  // ---------- 🛒 Abandoned checkout capture (phone / email) ----------
+  // As soon as the customer types a valid phone or email in checkout, what they
+  // typed + their cart is saved (table checkout_drafts) so the shop can follow
+  // up if they leave. The order trigger marks it "converted" when they finish.
+  const DRAFT_KEY = 'sbt_checkout_draft_v1';
+  const DRAFT_FIELDS = ['coName', 'coPhone', 'coEmail', 'coRegion'];
+  let _draftTimer = null;
+  let _draftLastSent = '';
+  function toLatinDigits(s) {
+    return String(s || '')
+      .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
+  }
+  function newDraftId() {
+    if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => { b[i] = Math.random() * 256 | 0; });
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  function draftId() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
+    // one draft per checkout session; a new one after 3 days
+    if (!d || !d.id || Date.now() - (Number(d.ts) || 0) > 3 * 864e5) {
+      d = { id: newDraftId(), ts: Date.now() };
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+    return d.id;
+  }
+  function forgetDraft() {
+    clearTimeout(_draftTimer); _draftTimer = null; _draftLastSent = '';
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  }
+  function collectDraft() {
+    if (!cart.length) return null;
+    const val = (id) => ($(id) && $(id).value || '').trim();
+    const phone = toLatinDigits(val('coPhone')).replace(/\D/g, '');
+    const email = val('coEmail').toLowerCase();
+    const phoneOk = /^01[0-9]{9}$/.test(phone);
+    const emailOk = email.length <= 160 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    if (!phoneOk && !emailOk) return null;
+    return {
+      phone: phoneOk ? phone : '',
+      email: emailOk ? email : '',
+      name: val('coName').slice(0, 120),
+      governorate: val('coRegion'),
+      cart: cart.slice(0, 30).map(it => {
+        const p = PRODUCTS.find(x => (x._docId || x.id) === it.productId);
+        return { product_id: it.productId, name: p ? p.name : '', color: it.color || '', qty: it.qty, price: p ? effectivePrice(p) : 0 };
+      })
+    };
+  }
+  function sendDraft() {
+    clearTimeout(_draftTimer); _draftTimer = null;
+    if (!window.NanoStore || typeof NanoStore.saveCheckoutDraft !== 'function') return;
+    if (NanoStore.isConfigured && !NanoStore.isConfigured()) return;
+    const data = collectDraft();
+    if (!data) return;
+    const sig = JSON.stringify(data);
+    if (sig === _draftLastSent) return;
+    _draftLastSent = sig;
+    NanoStore.saveCheckoutDraft(draftId(), data).then(ok => { if (!ok) _draftLastSent = ''; });
+  }
+  function scheduleDraftSave(delay) {
+    clearTimeout(_draftTimer);
+    _draftTimer = setTimeout(sendDraft, delay);
+  }
+  function bindDraftCapture() {
+    DRAFT_FIELDS.forEach(id => {
+      const el = $(id);
+      if (!el || el._draftBound) return;
+      el._draftBound = true;
+      el.addEventListener('input', () => scheduleDraftSave(1500));
+      el.addEventListener('change', () => scheduleDraftSave(300));
+      el.addEventListener('blur', () => scheduleDraftSave(300));
+    });
+  }
+  // leaving the page with the checkout open: send what we have now
+  function flushDraftIfOpen() {
+    const m = $('checkoutModal');
+    if (m && m.classList.contains('active')) sendDraft();
+  }
+  window.addEventListener('pagehide', flushDraftIfOpen);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushDraftIfOpen(); });
+
   // ---------- Checkout ----------
   window.goCheckout = function() {
     if (!cart.length) { toast('السلة فاضية', 'error'); return; }
@@ -1766,9 +1859,12 @@ window.SBT_setImgSrc = function (el, url) {
     $('checkoutModal').classList.add('active');
     if (window.RodyCheckoutSecurity) window.RodyCheckoutSecurity.mount();
     syncScrollLock();
+    bindDraftCapture();
+    scheduleDraftSave(300);   // returning customer: fields already filled by the browser
   };
   window.closeCheckout = function() {
     if (window.RodyCheckoutSecurity && window.RodyCheckoutSecurity.isBusy()) return;
+    if ($('checkoutForm') && !$('checkoutForm').classList.contains('hidden')) sendDraft();
     if (window.RodyCheckoutSecurity) window.RodyCheckoutSecurity.unmount();
     $('checkoutModal').classList.remove('active');
     syncScrollLock();
@@ -2054,6 +2150,7 @@ window.SBT_setImgSrc = function (el, url) {
       try { waWin = window.open('about:blank', '_blank'); } catch (_) { waWin = null; }
     }
     let order;
+    clearTimeout(_draftTimer); _draftTimer = null;
     security.setBusy(true);
     try {
       order = await NanoStore.submitOrder(orderData, turnstileToken);
@@ -2084,7 +2181,9 @@ window.SBT_setImgSrc = function (el, url) {
     } finally {
       security.setBusy(false);
       security.consume();
+      if (!order) scheduleDraftSave(300);   // order not placed: keep the draft up to date
     }
+    forgetDraft();
     security.unmount();
     const channelLabel = pay.channel === 'vodafone' ? 'فودافون كاش' : pay.channel === 'instapay' ? 'إنستاباي' : '';
     const payLabel = pay.method === 'online_full' ? `أونلاين كامل (${channelLabel})` :

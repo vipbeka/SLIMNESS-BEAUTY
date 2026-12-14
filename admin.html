@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
-  <script src="js/site-config.js?v=ff1c58f2b8"></script>
+  <script src="js/site-config.js?v=e691d4f5b8"></script>
   <!-- local-only admin preview (remove with js/admin-preview.js) -->
-  <script src="js/admin-preview.js?v=a2a05f93b7" data-page="admin"></script>
-  <link rel="stylesheet" href="css/admin.css?v=e6e6037f34">
+  <script src="js/admin-preview.js?v=e837785ec2" data-page="admin"></script>
+  <link rel="stylesheet" href="css/admin.css?v=3fa3a19600">
   <link rel="stylesheet" href="css/decorations.css?v=26563b8529">
   <link rel="stylesheet" href="css/enhancements.css?v=7892430297">
   <link rel="stylesheet" href="css/new-features.css?v=b5bdf6f427">
@@ -67,13 +67,24 @@
     <div class="sidebar-link active" data-page="dashboard">
       <i class="fas fa-gauge-high"></i> لوحة المعلومات
     </div>
+    <div class="sidebar-link" data-page="reports">
+      <i class="fas fa-chart-pie"></i> تقرير المبيعات
+    </div>
     <div class="sidebar-link" data-page="orders">
       <i class="fas fa-receipt"></i> الطلبات
       <span class="badge" id="ordersBadge" style="display:none;">0</span>
     </div>
+    <div class="sidebar-link" data-page="drafts">
+      <i class="fas fa-cart-arrow-down"></i> السلات المتروكة
+      <span class="badge" id="draftsBadge" style="display:none;">0</span>
+    </div>
     <div class="sidebar-link returns-link" data-page="returns">
       <i class="fas fa-rotate-left"></i> طلبات الاسترجاع
       <span class="badge-num" id="returnsBadge" style="display:none;">0</span>
+    </div>
+    <div class="sidebar-link" data-page="maintenance">
+      <i class="fas fa-screwdriver-wrench"></i> طلبات الصيانة
+      <span class="badge" id="maintBadge" style="display:none;">0</span>
     </div>
     <div class="sidebar-link" data-page="customers">
       <i class="fas fa-user-group"></i> العملاء والرتب
@@ -117,6 +128,9 @@
     </div>
     <div class="sidebar-link" data-page="customer-service">
       <i class="fas fa-circle-info"></i> نافذة خدمة العميل
+    </div>
+    <div class="sidebar-link" data-page="warranty">
+      <i class="fas fa-shield-halved"></i> صفحة الضمان والصيانة
     </div>
 
     <div class="sidebar-section-label">النظام</div>
@@ -247,6 +261,126 @@
             </select>
           </div>
           <div id="customersList"></div>
+        </div>
+      </div>
+
+      <!-- ========== REPORTS (تقرير المبيعات) ========== -->
+      <div class="pane" data-pane="reports">
+        <div class="rpt-filters" role="group" aria-label="فلاتر التقرير">
+          <label class="rpt-filter">
+            <span>الفترة</span>
+            <select id="rptRange" class="form-select">
+              <option value="7">آخر 7 أيام</option>
+              <option value="30" selected>آخر 30 يوم</option>
+              <option value="90">آخر 90 يوم</option>
+              <option value="month">الشهر ده</option>
+              <option value="prev_month">الشهر اللي فات</option>
+              <option value="year">السنة دي</option>
+              <option value="all">من الأول</option>
+              <option value="custom">فترة تختارها…</option>
+            </select>
+          </label>
+          <label class="rpt-filter rpt-custom" hidden><span>من</span><input type="date" id="rptFrom" class="form-input"></label>
+          <label class="rpt-filter rpt-custom" hidden><span>لحد</span><input type="date" id="rptTo" class="form-input"></label>
+          <label class="rpt-filter">
+            <span>ترتيب الأجهزة والمحافظات</span>
+            <select id="rptMeasure" class="form-select">
+              <option value="count">بالعدد</option>
+              <option value="value">بقيمة المبيعات</option>
+            </select>
+          </label>
+          <span class="rpt-range-label" id="rptRangeLabel" aria-live="polite"></span>
+        </div>
+        <p class="rpt-note"><i class="fas fa-circle-info" aria-hidden="true"></i> المبيعات = كل الطلبات ما عدا الملغي والمرتجع، بالإجمالي اللي العميل دفعه (شامل الشحن). التاريخ = يوم ما الطلب اتعمل.</p>
+        <div class="stats-grid rpt-kpis" id="rptKpis"></div>
+
+        <div class="card rpt-card">
+          <div class="card-head">
+            <h2><i class="fas fa-chart-column"></i> المبيعات على مدار الفترة</h2>
+            <button type="button" class="btn btn-ghost btn-sm rpt-view-toggle" data-view-target="rptTrend" aria-pressed="false"><i class="fas fa-table"></i> عرض كجدول</button>
+          </div>
+          <p class="card-sub" id="rptTrendSub"></p>
+          <div id="rptTrend" class="rpt-view"></div>
+        </div>
+
+        <div class="rpt-grid-2">
+          <div class="card rpt-card">
+            <div class="card-head">
+              <h2><i class="fas fa-trophy"></i> أكتر الأجهزة مبيعاً</h2>
+              <button type="button" class="btn btn-ghost btn-sm rpt-view-toggle" data-view-target="rptProducts" aria-pressed="false"><i class="fas fa-table"></i> عرض كجدول</button>
+            </div>
+            <p class="card-sub" id="rptProductsSub"></p>
+            <div id="rptProducts" class="rpt-view"></div>
+          </div>
+          <div class="card rpt-card">
+            <div class="card-head">
+              <h2><i class="fas fa-map-location-dot"></i> المحافظات اللي بتطلب أكتر</h2>
+              <button type="button" class="btn btn-ghost btn-sm rpt-view-toggle" data-view-target="rptGovs" aria-pressed="false"><i class="fas fa-table"></i> عرض كجدول</button>
+            </div>
+            <p class="card-sub" id="rptGovsSub"></p>
+            <div id="rptGovs" class="rpt-view"></div>
+          </div>
+        </div>
+
+        <div class="card rpt-card">
+          <div class="card-head">
+            <h2><i class="fas fa-ban"></i> الطلبات الملغية والمرتجعة</h2>
+          </div>
+          <p class="card-sub" id="rptCancelSub"></p>
+          <div id="rptCancelled"></div>
+        </div>
+        <div class="rpt-tip" id="rptTip" role="tooltip" hidden></div>
+      </div>
+
+      <!-- ========== ABANDONED CHECKOUTS (السلات المتروكة) ========== -->
+      <div class="pane" data-pane="drafts">
+        <div class="stats-grid" id="draftsStats"></div>
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-cart-arrow-down"></i> السلات المتروكة</h2>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="renderDrafts()"><i class="fas fa-rotate"></i> تحديث</button>
+          </div>
+          <p class="card-sub">
+            عملاء كتبوا رقمهم أو إيميلهم في صفحة الدفع وماكملوش الطلب. كلّمهم على واتساب أو ابعتلهم إيميل (بيتعلّموا «اتكلمنا معاه» لوحدهم).
+            لو العميل طلب بعد كده بنفس الرقم أو الإيميل، بيتنقل لوحده لـ «اشترى». السلات اللي عدّى عليها 90 يوم بتتمسح لوحدها.
+          </p>
+          <div class="toolbar">
+            <input class="search-input" id="draftsSearch" placeholder="بحث بالاسم أو الموبايل أو الإيميل...">
+            <select id="draftsFilter" class="form-select" style="width:auto;min-width:180px;">
+              <option value="open">محتاجين متابعة</option>
+              <option value="contacted">اتكلمنا معاهم</option>
+              <option value="converted">اشتروا</option>
+              <option value="dismissed">اتجاهلت</option>
+              <option value="">الكل</option>
+            </select>
+          </div>
+          <div id="draftsList"></div>
+        </div>
+      </div>
+
+      <!-- ========== MAINTENANCE REQUESTS (طلبات الصيانة) ========== -->
+      <div class="pane" data-pane="maintenance">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-screwdriver-wrench"></i> طلبات الصيانة</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="btn btn-ghost btn-sm" href="warranty.html" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> صفحة الضمان</a>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="renderMaintenance()"><i class="fas fa-rotate"></i> تحديث</button>
+            </div>
+          </div>
+          <p class="card-sub">الطلبات اللي العملاء بعتوها من صفحة «الضمان والصيانة». كلّم العميل، وغيّر حالة الطلب لما تبدأ فيه ولما يخلص.</p>
+          <div class="toolbar">
+            <input class="search-input" id="maintSearch" placeholder="بحث بالاسم أو الموبايل أو رقم الطلب أو الجهاز...">
+            <select id="maintFilter" class="form-select" style="width:auto;min-width:170px;">
+              <option value="active">الجديدة واللي شغالين عليها</option>
+              <option value="new">جديدة</option>
+              <option value="in_progress">جاري المتابعة</option>
+              <option value="resolved">اتحلت</option>
+              <option value="rejected">مرفوضة</option>
+              <option value="">الكل</option>
+            </select>
+          </div>
+          <div id="maintList"></div>
         </div>
       </div>
 
@@ -612,6 +746,45 @@
       </div>
 
       <!-- ========== SETTINGS (BRAND/SHOP) ========== -->
+      <!-- ========== WARRANTY PAGE (صفحة الضمان والصيانة) ========== -->
+      <div class="pane" data-pane="warranty">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-shield-halved"></i> صفحة الضمان والصيانة</h2>
+            <a class="btn btn-ghost btn-sm" href="warranty.html" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> فتح الصفحة</a>
+          </div>
+          <p class="card-sub">
+            الكلام ده بيظهر في صفحة «الضمان والصيانة» في الموقع. <strong>راجعه وعدّله حسب سياسة الضمان بتاعتك</strong>، لأن ده نص مبدئي.
+            في المربعات الكبيرة: كل سطر = نقطة في الصفحة.
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="w_duration">مدة الضمان</label>
+            <input type="text" id="w_duration" class="form-input" maxlength="200" placeholder="مثلاً: سنة كاملة على الجهاز من يوم الاستلام">
+            <p class="form-hint">المدة دي بتظهر كمان في صفحة أي جهاز مالوش مدة خاصة بيه (خانة «مدة الضمان» في صفحة المنتج). لو سبتها فاضية، الصفحة هتقول إن مدة الضمان مكتوبة في صفحة كل جهاز وعلى الفاتورة.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="w_covered">الضمان بيغطي</label>
+            <textarea id="w_covered" class="form-textarea" rows="4"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="w_not_covered">الضمان مش بيغطي</label>
+            <textarea id="w_not_covered" class="form-textarea" rows="6"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="w_steps">خطوات طلب الصيانة</label>
+            <textarea id="w_steps" class="form-textarea" rows="4"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="w_note">ملاحظة في آخر الصفحة (اختياري)</label>
+            <textarea id="w_note" class="form-textarea" rows="2" maxlength="600" placeholder="مثلاً: الصيانة بعد انتهاء الضمان متاحة بمقابل حسب نوع العطل"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="saveWarrantyPage()"><i class="fas fa-save"></i> حفظ</button>
+            <button type="button" class="btn btn-ghost" onclick="resetWarrantyPage()"><i class="fas fa-rotate-left"></i> رجّع النص المبدئي</button>
+          </div>
+        </div>
+      </div>
+
       <div class="pane" data-pane="settings">
         <div class="card">
           <div class="card-head">
@@ -1092,6 +1265,11 @@
                 <input type="text" id="p_pieces" class="form-input" placeholder="مثلاً: 5 قطع">
               </div>
             </div>
+            <div class="form-group">
+              <label class="form-label" for="p_warranty">مدة الضمان</label>
+              <input type="text" id="p_warranty" class="form-input" maxlength="120" placeholder="مثلاً: سنة ضد عيوب الصناعة">
+              <p class="form-hint">بتظهر في صفحة الجهاز. لو سبتها فاضية هتظهر مدة الضمان العامة اللي كاتبها في «صفحة الضمان والصيانة» (لو كاتبها).</p>
+            </div>
           </div>
         </div>
 
@@ -1220,10 +1398,10 @@
 
 <script defer src="js/supabase-init-v7.js?v=fbeb86a1ba"></script>
 <script defer src="js/data.js?v=2b303c1e47"></script>
-<script defer src="js/store.js?v=6902caff0d"></script>
+<script defer src="js/store.js?v=95918a82d5"></script>
 <script defer src="js/email.js?v=167b17b5d9"></script>
 <script defer src="js/invoice.js?v=aaf6ddc215"></script>
-<script defer src="js/admin.js?v=0a2ba8de72"></script>
+<script defer src="js/admin.js?v=4c4fd760ba"></script>
 
 <!-- ❌ Save-error banner: يظهر تلقائياً لو أي حفظ فشل على السيرفر -->
 <div id="rodySaveErrorBanner" style="display:none;position:fixed;top:0;left:0;right:0;background:#b91c1c;color:#fff;padding:14px 20px;text-align:center;z-index:99999;font-family:system-ui,Tahoma,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)">
