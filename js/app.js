@@ -1790,7 +1790,7 @@ window.SBT_setImgSrc = function (el, url) {
         ${t.promo > 0 ? `<div style="display:flex;justify-content:space-between;font-size:0.92rem;color:#059669;font-weight:800;"><span><i class="fas fa-ticket"></i> كوبون ${escapeHtml(appliedCoupon.code)}</span><span>- ${fmtMoney(t.promo)}</span></div>` : ''}
         <div style="display:flex;justify-content:space-between;font-size:0.92rem;color:var(--text-2);"><span>الشحن</span><span>${shipLabel}</span></div>
         <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:1.1rem;font-weight:900;color:var(--brand-dark);"><span>الإجمالي</span><span>${totalLabel}</span></div>
-        ${(t.shipKnown && (NanoStore.getSettings().shop || {}).enable_deposit !== false && getDepositAmount() > 0) ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(var(--accent-rgb, 15,155,168), 0.06);border-radius:8px;font-size:0.84rem;font-weight:700;color:var(--brand-dark);">💕 صحتك اهم عندنا: ${fmtMoney(getDepositAmount())}</div>` : ''}
+        ${(t.shipKnown && (NanoStore.getSettings().shop || {}).enable_deposit !== false && getDepositAmount() > 0) ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(var(--accent-rgb, 15,155,168), 0.06);border-radius:8px;font-size:0.84rem;font-weight:700;color:var(--brand-dark);">لو اخترت استلام + ديبوزت، الديبوزت هيكون: ${fmtMoney(getDepositAmount())}</div>` : ''}
       </div>`;
   }
 
@@ -2079,6 +2079,12 @@ window.SBT_setImgSrc = function (el, url) {
                      pay.method === 'cod_deposit' ? `استلام + ديبوزت (${channelLabel})` :
                      'الدفع عند الاستلام';
 
+    // use the amounts the server calculated and saved (they are the source of truth)
+    const num = (v, fb) => (v === undefined || v === null || v === '' || isNaN(Number(v))) ? fb : Number(v);
+    const oSub = num(order.sub_total, t.sub), oShip = num(order.shipping, t.ship), oTotal = num(order.total, t.total);
+    const oDep = pay.method === 'cod_deposit' ? num(order.deposit_amount, dep) : 0;
+    const oPromoCode = order.promo_code !== undefined ? order.promo_code : (appliedCoupon ? appliedCoupon.code : '');
+    const oPromo = oPromoCode ? Math.max(0, oSub + oShip - oTotal) : 0;
     const msg = `📤 طلب جديد من ${BRAND_NAME}\n` +
                 `\n*رقم الطلب:* ${order.order_number}` +
                 (order.order_password ? `\n*كلمة سر التتبع:* ${order.order_password}` : '') +
@@ -2091,12 +2097,12 @@ window.SBT_setImgSrc = function (el, url) {
                 (notes ? `\n*ملاحظات:* ${notes}` : '') +
                 `\n\n*المنتجات:*\n` +
                 items.map(it => `• ${it.product_name}${it.selected_color?' ('+it.selected_color+')':''}${it.made_to_order?' [بالحجز]':''} — ${it.quantity} × ${fmtMoney(it.unit_price)} = ${fmtMoney(it.line_total)}`).join('\n') +
-                `\n\n*المجموع الفرعي:* ${fmtMoney(t.sub)}` +
-                (t.promo > 0 ? `\n\n*كوبون:* ${appliedCoupon.code} (-${fmtMoney(t.promo)})` : '') +
-                `\n*الشحن (${region}):* ${t.ship === 0 ? 'مجاني' : fmtMoney(t.ship)}` +
-                `\n*الإجمالي:* ${fmtMoney(t.total)}` +
+                `\n\n*المجموع الفرعي:* ${fmtMoney(oSub)}` +
+                (oPromo > 0 ? `\n*كوبون:* ${oPromoCode} (-${fmtMoney(oPromo)})` : '') +
+                `\n*الشحن (${region}):* ${oShip === 0 ? 'مجاني' : fmtMoney(oShip)}` +
+                `\n*الإجمالي:* ${fmtMoney(oTotal)}` +
                 `\n*طريقة الدفع:* ${payLabel}` +
-                (dep > 0 ? `\n*مبلغ الديبوزت:* ${fmtMoney(dep)}` : '') +
+                (oDep > 0 ? `\n*مبلغ الديبوزت:* ${fmtMoney(oDep)}` : '') +
                 (email ? `\n*الإيميل:* ${email}` : '');
 
     $('checkoutForm').classList.add('hidden');
@@ -2115,13 +2121,14 @@ window.SBT_setImgSrc = function (el, url) {
 
     // بناء رسالة واتساب مخصصة لإرسال صورة التحويل
     var transferBtn = $('orderTransferWaBtn');
+    if (transferBtn) transferBtn.hidden = !(pay.method === 'online_full' || pay.method === 'cod_deposit');
     if (transferBtn) {
       var transferMsg = 'السلام عليكم 🌿\n' +
         'بابعت صورة تحويل للأوردر بتاعي من ' + BRAND_NAME + '\n\n' +
         '📦 رقم الطلب: ' + order.order_number + '\n' +
         '👤 الاسم: ' + (name || '') + '\n' +
-        '💵 الإجمالي: ' + fmtMoney(t.total) +
-        (dep > 0 ? '\n💰 مبلغ الديبوزت: ' + fmtMoney(dep) : '') + '\n\n' +
+        '💵 الإجمالي: ' + fmtMoney(oTotal) +
+        (oDep > 0 ? '\n💰 مبلغ الديبوزت: ' + fmtMoney(oDep) : '') + '\n\n' +
         '📷 صورة تحويلي في المرفق ⬇️';
       transferBtn.href = whatsappLink(transferMsg);
     }
@@ -2129,13 +2136,7 @@ window.SBT_setImgSrc = function (el, url) {
     renderSuccessPay(order);
     fireConfetti();
 
-    // تنبيه المالك في الخلفية بعد نجاح حفظ الطلب، دون تعطيل العميل أو تأخير شاشة النجاح.
-    try {
-      const emailCfg = (NanoStore.getSettings().email || {});
-      if (emailCfg.owner_email && emailCfg.notify_owner_new_order !== false && window.RodyEmail && typeof window.RodyEmail.sendOwnerNewOrderEmail === 'function') {
-        window.RodyEmail.sendOwnerNewOrderEmail(order).catch(err => console.warn('[SBT] owner email failed:', err));
-      }
-    } catch (e) { console.warn('[SBT] owner notification skipped:', e); }
+    // the owner's new-order email is sent by the submit-order edge function (server side)
 
     cart = [];
     appliedCoupon = null;

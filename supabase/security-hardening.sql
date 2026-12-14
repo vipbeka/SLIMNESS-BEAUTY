@@ -108,7 +108,7 @@ begin
   end if;
   if coalesce(r.data->>'order_password', '') <> p_password then
     perform public.sbt_track_fail(p_number);
-    return jsonb_build_object('ok', false, 'error', 'WRONG_PASSWORD');
+    return jsonb_build_object('ok', false, 'error', 'NOT_FOUND');
   end if;
   return jsonb_build_object('ok', true,
     'order', (r.data - 'customer_confirm_token') || jsonb_build_object('_docId', r.id, 'id', r.id));

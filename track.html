@@ -391,10 +391,10 @@
         err.textContent = order.message_ar || 'تتبع الطلبات هيشتغل بعد ربط قاعدة البيانات. كلمنا على واتساب ونبلغك بحالة طلبك.';
         err.classList.remove('hidden');
       } else if (!order) {
-        err.textContent = 'مفيش طلب بالرقم ده';
+        err.textContent = 'رقم الطلب أو كلمة السر مش صح. راجعهم في رسالة الطلب وجرّب تاني.';
         err.classList.remove('hidden');
       } else if (order.error === 'WRONG_PASSWORD') {
-        err.textContent = 'كلمة السر غلط';
+        err.textContent = 'رقم الطلب أو كلمة السر مش صح. راجعهم في رسالة الطلب وجرّب تاني.';
         err.classList.remove('hidden');
       } else {
         currentOrder = order;

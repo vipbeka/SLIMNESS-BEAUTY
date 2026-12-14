@@ -1105,7 +1105,7 @@
     }
     if (updates.shipping_status === 'delivered') updates.delivered_at = new Date().toISOString();
     try { await NanoStore.updateOrderStatus(id, updates); }
-    catch (e) {}
+    catch (e) { toast(errMsg(e, 'فشل تحديث الحالة'), 'error'); return; }
     toast('✅ تم تحديث الحالة');
     closeModal('statusQuickModal');
     renderOrders();
@@ -1123,14 +1123,15 @@
     }
     if (updates.shipping_status === 'delivered') updates.delivered_at = new Date().toISOString();
     try { await NanoStore.updateOrderStatus(id, updates); }
-    catch (e) {}
+    catch (e) { toast(errMsg(e, 'فشل تحديث الحالة'), 'error'); return; }
     toast('✅ تم تحديث الحالة');
     closeModal('orderModal');
     renderOrders();
   };
   window.deleteOrderConfirm = async function(id) {
-    if (!confirm('متأكدة إنك عايز تحذف الطلب ده نهائياً؟')) return;
-    try { await NanoStore.deleteOrder(id); } catch (e) {}
+    if (!confirm('متأكد إنك عايز تحذف الطلب ده نهائياً؟')) return;
+    try { await NanoStore.deleteOrder(id); }
+    catch (e) { toast(errMsg(e, 'فشل حذف الطلب'), 'error'); return; }
     toast('تم الحذف 🗑️');
     closeModal('orderModal');
     closeModal('statusQuickModal');
@@ -2975,13 +2976,14 @@
   // ========== ACCOUNT ==========
   async function loadAccount() {
     const c = await NanoStore._getCredentials();
-    setVal('acc_email', c.email);
+    const u = NanoStore.getCurrentUser && NanoStore.getCurrentUser();
+    setVal('acc_email', (c && c.email) || (u && u.email) || '');
     setVal('acc_password', '');
   }
   window.changeCredentials = async function() {
     const email = getVal('acc_email').trim();
     const pass = getVal('acc_password');
-    if (!email || !pass || pass.length < 4) { toast('املأ إيميل وكلمة سر صحيحة', 'error'); return; }
+    if (!email || !pass || pass.length < 8) { toast('املأ إيميل وكلمة سر من 8 حروف على الأقل', 'error'); return; }
     try { await NanoStore.changeCredentials(email, pass); toast('✅ تم التحديث'); }
     catch (e) { toast(errMsg(e, 'فشل'), 'error'); }
   };

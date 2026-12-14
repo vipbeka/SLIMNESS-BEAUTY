@@ -25,7 +25,7 @@
     btn.disabled = busy || (required() && !token);
     btn.setAttribute('aria-busy', String(busy));
     const label = $('checkoutSubmitLabel');
-    if (label) label.textContent = busy ? 'جاري التحقق وحفظ الطلب...' : 'تأكيد الطلب وإرسال للواتساب';
+    if (label) label.textContent = busy ? 'جاري التحقق وحفظ الطلب...' : (window.SBT_SUPABASE_CONFIGURED ? 'تأكيد الطلب' : 'تأكيد الطلب وإرسال للواتساب');
   }
   function clearToken() { token = ''; issuedAt = 0; syncButton(); }
   function loadSdk() {

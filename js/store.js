@@ -1075,11 +1075,7 @@
           emit('rody:products-updated');
         }).catch(() => {});
       }
-      try {
-        if (data.email && window.RodyEmail && (cache.settings.email || {}).notify_order_confirm !== false) {
-          window.RodyEmail.sendOrderConfirmation(data).catch(() => {});
-        }
-      } catch (_) {}
+      // order confirmation email is sent by the submit-order edge function (server side)
       return data;
     },
     // 🆕 إرجاع المخزون لما الأوردر يتلغى/يترجع
@@ -1124,7 +1120,8 @@
         const id = p._docId || p.id;
         const data = Object.assign({}, updated);
         delete data._docId;
-        await sb().from(TBL.PRODUCTS).upsert({ id, data });
+        const { error: sErr } = await sb().from(TBL.PRODUCTS).upsert({ id, data });
+        if (sErr) throw new Error('تعذر تحديث المخزون: ' + (sErr.message || ''));
         try {
           const idx = (cache.products || []).findIndex(x => (x._docId || x.id) === it.product_id);
           if (idx >= 0) cache.products[idx] = Object.assign({ _docId: id }, data);
@@ -1170,7 +1167,8 @@
         const id = p._docId || p.id;
         const data = Object.assign({}, updated);
         delete data._docId;
-        await sb().from(TBL.PRODUCTS).upsert({ id, data });
+        const { error: sErr } = await sb().from(TBL.PRODUCTS).upsert({ id, data });
+        if (sErr) throw new Error('تعذر تحديث المخزون: ' + (sErr.message || ''));
         // حدّث الكاش المحلي فوراً علشان أي شخص يفتح الصفحة يشوف الرقم الجديد
         try {
           const idx = (cache.products || []).findIndex(x => (x._docId || x.id) === it.product_id);
@@ -1481,10 +1479,15 @@
         } catch (e) { console.warn('[SBT] ⚠️ فشل إعادة خصم المخزون:', e); }
       }
 
+      // keep the first delivery date, so saving again doesn't restart the return window
+      if (prevOrder && prevOrder.shipping_status === 'delivered' && prevOrder.delivered_at && updates.delivered_at) {
+        updates.delivered_at = prevOrder.delivered_at;
+      }
       const newData = Object.assign({}, prevOrder || {}, updates);
       delete newData._docId;
       if (sbReady()) {
-        await sb().from(TBL.ORDERS).update({ data: newData }).eq('id', id);
+        const { error: updErr } = await sb().from(TBL.ORDERS).update({ data: newData }).eq('id', id);
+        if (updErr) throw new Error('تعذر حفظ حالة الطلب: ' + (updErr.message || ''));
       }
       // 📧 إرسال إيميلات تلقائية
       try {
@@ -1537,7 +1540,8 @@
             console.log('[SBT] ✓ تم إرجاع المخزون قبل حذف الأوردر:', realId);
           } catch (e) { console.warn('[SBT] ⚠️ فشل إرجاع المخزون عند الحذف:', e); }
         }
-        await sb().from(TBL.ORDERS).delete().eq('id', realId);
+        const { error: delErr } = await sb().from(TBL.ORDERS).delete().eq('id', realId);
+        if (delErr) throw new Error('تعذر حذف الطلب: ' + (delErr.message || ''));
       }
       const orders = (safeRead(KEYS.ORDERS, []) || []).filter(o => (o._docId || o.order_number) !== id);
       safeWrite(KEYS.ORDERS, orders);
@@ -1616,7 +1620,8 @@
       safeWrite(KEYS.COUPONS, list);
       emit('rody:coupons-updated');
       if (sbReady()) {
-        await sb().from(TBL.COUPONS).upsert({ id, data });
+        const { error: cErr } = await sb().from(TBL.COUPONS).upsert({ id, data });
+        if (cErr) throw new Error('تعذر حفظ الكوبون: ' + (cErr.message || ''));
       }
       return id;
     },
@@ -1635,7 +1640,8 @@
       emit('rody:coupons-updated');
       if (sbReady() && target) {
         const data = Object.assign({}, target); delete data._docId;
-        await sb().from(TBL.COUPONS).upsert({ id, data });
+        const { error: cErr } = await sb().from(TBL.COUPONS).upsert({ id, data });
+        if (cErr) throw new Error('تعذر حفظ الكوبون: ' + (cErr.message || ''));
       }
     },
     async deleteCoupon(id) {
@@ -1644,7 +1650,8 @@
       safeWrite(KEYS.COUPONS, cache.coupons);
       emit('rody:coupons-updated');
       if (sbReady()) {
-        await sb().from(TBL.COUPONS).delete().eq('id', id);
+        const { error: cErr } = await sb().from(TBL.COUPONS).delete().eq('id', id);
+        if (cErr) throw new Error('تعذر حذف الكوبون: ' + (cErr.message || ''));
       }
     },
     async validateCoupon(code, subtotal) {
@@ -1691,7 +1698,8 @@
       safeWrite(KEYS.COUPONS, cache.coupons);
       if (sbReady()) {
         const data = Object.assign({}, c); delete data._docId;
-        await sb().from(TBL.COUPONS).upsert({ id, data });
+        const { error: cErr } = await sb().from(TBL.COUPONS).upsert({ id, data });
+        if (cErr) throw new Error('تعذر حفظ الكوبون: ' + (cErr.message || ''));
       }
     },
 
@@ -1807,7 +1815,8 @@
       if (sbReady()) {
         const merged = Object.assign({}, ret || {}, updates);
         delete merged._docId;
-        await sb().from(TBL.RETURNS).upsert({ id, data: merged });
+        const { error: rErr } = await sb().from(TBL.RETURNS).upsert({ id, data: merged });
+        if (rErr) throw new Error('تعذر حفظ حالة الاسترجاع: ' + (rErr.message || ''));
       }
       // 📧 Brevo emails
       try {
@@ -1829,7 +1838,8 @@
       safeWrite(KEYS.RETURNS, cache.returns);
       emit('rody:returns-updated');
       if (sbReady()) {
-        await sb().from(TBL.RETURNS).delete().eq('id', id);
+        const { error: rErr } = await sb().from(TBL.RETURNS).delete().eq('id', id);
+        if (rErr) throw new Error('تعذر حذف طلب الاسترجاع: ' + (rErr.message || ''));
       }
     },
 
@@ -1860,6 +1870,12 @@
         try {
           const { data, error } = await sb().auth.signInWithPassword({ email: normalizedEmail, password: pwd });
           if (data && data.session) {
+            // only accounts listed in public.admin_users may open the dashboard
+            const adm = await rpcOrNull('is_admin', {});
+            if (adm.missing || adm.error || adm.data !== true) {
+              try { await sb().auth.signOut(); } catch (e) {}
+              return false;
+            }
             try { sessionStorage.setItem(KEYS.AUTH, JSON.stringify({ email: normalizedEmail, ts: Date.now(), via: 'auth' })); } catch (e) {}
             try { localStorage.removeItem(KEYS.CREDENTIALS); } catch (e) {}
             return true;

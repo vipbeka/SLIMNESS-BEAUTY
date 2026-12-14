@@ -70,7 +70,10 @@ function escHtml(v: unknown): string {
 // The key is read from the admin-only settings_private table.
 async function sendConfirmationEmail(supabase: any, emailCfg: Json, brandName: string, order: Json): Promise<void> {
   try {
-    if (!order.email || emailCfg.notify_order_confirm === false) return;
+    const sendCustomer = !!order.email && emailCfg.notify_order_confirm !== false;
+    const ownerEmail = String(emailCfg.owner_email || "").trim();
+    const sendOwner = EMAIL_RE.test(ownerEmail) && emailCfg.notify_owner_new_order !== false;
+    if (!sendCustomer && !sendOwner) return;
     const sender = String(emailCfg.brevo_sender_email || "").trim();
     if (!sender) return;
     const { data: priv } = await supabase.from("settings_private").select("data").eq("id", "main").maybeSingle();
@@ -92,20 +95,39 @@ async function sendConfirmationEmail(supabase: any, emailCfg: Json, brandName: s
           <p>هنكلمك قريب لتأكيد الطلب.</p>
         </div>
       </div></div>`;
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6000);
-    await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        sender: { email: sender, name: String(emailCfg.brevo_sender_name || brandName) },
-        to: [{ email: order.email, name: order.full_name }],
-        subject: `تأكيد طلبك ${order.order_number} | ${brandName}`,
-        htmlContent: html,
-      }),
-    }).catch(() => {});
-    clearTimeout(t);
+    const send = async (to: Json, subject: string, htmlContent: string) => {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          sender: { email: sender, name: String(emailCfg.brevo_sender_name || brandName) },
+          to: [to],
+          subject,
+          htmlContent,
+        }),
+      }).catch(() => {});
+      clearTimeout(t);
+    };
+    const jobs: Promise<void>[] = [];
+    if (sendCustomer) {
+      jobs.push(send({ email: order.email, name: order.full_name }, `تأكيد طلبك ${order.order_number} | ${brandName}`, html));
+    }
+    if (sendOwner) {
+      const payLabel = order.payment_method === "online_full" ? "أونلاين كامل" : order.payment_method === "cod_deposit" ? "استلام + ديبوزت" : "الدفع عند الاستلام";
+      const ownerHtml = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#0F1D33;">
+        <h2 style="color:#12284F;">طلب جديد ${escHtml(order.order_number)}</h2>
+        <p>العميل: <b>${escHtml(order.full_name)}</b> — ${escHtml(order.phone)}<br>
+        العنوان: ${escHtml(order.governorate)}، ${escHtml(order.city)}، ${escHtml(order.address)}<br>
+        طريقة الدفع: ${payLabel}${Number(order.deposit_amount) > 0 ? ` (ديبوزت ${money(order.deposit_amount)})` : ""}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
+        <p>الشحن: ${money(order.shipping)}<br><b>الإجمالي: ${money(order.total)}</b></p>
+      </div>`;
+      jobs.push(send({ email: ownerEmail }, `طلب جديد ${order.order_number} | ${brandName}`, ownerHtml));
+    }
+    await Promise.all(jobs);
   } catch (e) {
     console.error("confirmation email failed", e);
   }
