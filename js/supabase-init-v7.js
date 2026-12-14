@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — Supabase Initialization
+   سليمنس آند بيوتي تكنولوجيز — Supabase Initialization
    ---------------------------------------------------------------------
    - يقرأ الإعدادات من js/site-config.js (window.SBT_SITE_CONFIG.supabase)
    - لو الرابط فاضي: لا يحمّل الـ SDK ولا ينشئ Client، ويطلق

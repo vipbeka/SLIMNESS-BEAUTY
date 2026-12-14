@@ -1,5 +1,5 @@
 // =====================================================================
-// SLIMNESS & BEAUTY TECHNOLOGIES — submit-order edge function
+// سليمنس آند بيوتي تكنولوجيز — submit-order edge function
 //
 // Request (sent by js/store.js → submitOrder):
 //   POST /functions/v1/submit-order
@@ -345,6 +345,6 @@ Deno.serve(async (req) => {
     return fail(500, "ORDER_VERIFY_FAILED", "تعذر التحقق من نتيجة حفظ الطلب. تواصل مع إدارة المتجر قبل إعادة الإرسال");
   }
   await sendConfirmationEmail(supabase, (settingsRow?.data?.email as Json) || {},
-    String(settingsRow?.data?.brand?.name_ar || "SLIMNESS & BEAUTY TECHNOLOGIES"), saved);
+    String(settingsRow?.data?.brand?.name_ar || "سليمنس آند بيوتي تكنولوجيز"), saved);
   return json(200, { order: { ...saved, _docId: saved.order_number } });
 });

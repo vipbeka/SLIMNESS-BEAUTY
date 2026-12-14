@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — Free consultation form (index.html #consultSection)
+   سليمنس آند بيوتي تكنولوجيز — Free consultation form (index.html #consultSection)
    ---------------------------------------------------------------------
    - Device list = the same catalog the shop shows (NanoStore.getProducts():
      demo catalog today, Supabase products table once connected).

@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — Site configuration (load FIRST)
+   سليمنس آند بيوتي تكنولوجيز — Site configuration (load FIRST)
    ---------------------------------------------------------------------
    - كل بيانات البراند هنا ثابتة في الكود ولا تُقرأ من قاعدة البيانات.
    - ربط Supabase الجديد: املأ supabase.url و supabase.anonKey فقط
@@ -23,7 +23,7 @@
 
     // ---------- Brand (hardcoded; overrides any database value) ----------
     brand: {
-      name_ar: 'SLIMNESS & BEAUTY TECHNOLOGIES',
+      name_ar: 'سليمنس آند بيوتي تكنولوجيز',
       name_en: 'SLIMNESS & BEAUTY TECHNOLOGIES',
       short_name: 'SBT',
       tagline: 'أجهزة تخسيس وعلاج طبيعي وتجميل',
@@ -47,7 +47,7 @@
       word_2_display: 'احـــمد',
       tagline: 'أقوى مدير مبيعات في مصر',
       image: 'assets/hero-client.png',
-      image_alt: 'عادل احمد، مدير مبيعات SLIMNESS & BEAUTY TECHNOLOGIES',
+      image_alt: 'عادل احمد، مدير مبيعات سليمنس آند بيوتي تكنولوجيز',
       cta_text: 'ابدأ التسوق',
       cta_href: '#shopSection'
     },
@@ -65,12 +65,12 @@
       // Every canonical, og:url, sitemap and schema URL is built from it.
       // While empty, `npm run build:seo` uses https://example.com and prints a warning.
       siteUrl: '',
-      defaultTitle: 'SLIMNESS & BEAUTY TECHNOLOGIES | أجهزة تنحيف وتجميل وعلاج طبيعي في مصر',
+      defaultTitle: 'سليمنس آند بيوتي تكنولوجيز | أجهزة تنحيف وتجميل وعلاج طبيعي في مصر',
       defaultDescription: 'أجهزة تنحيف وتجميل وعلاج طبيعي أصلية للعيادات والمراكز والاستخدام المنزلي، مع توصيل لكل محافظات مصر ودفع عند الاستلام واستشارة مجانية قبل الشراء.',
       homeH1: 'أجهزة تنحيف وتجميل وعلاج طبيعي للعيادات والبيت في مصر',
       locale: 'ar_EG',
       ogImage: 'assets/og-image.jpg',
-      ogImageAlt: 'SLIMNESS & BEAUTY TECHNOLOGIES — أجهزة تنحيف وتجميل وعلاج طبيعي',
+      ogImageAlt: 'سليمنس آند بيوتي تكنولوجيز — أجهزة تنحيف وتجميل وعلاج طبيعي',
 
       // Organization schema extras — leave empty until real data exists (never invent).
       organization: {

@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — generated SEO pages (/p/, /c/, 404)
+   سليمنس آند بيوتي تكنولوجيز — generated SEO pages (/p/, /c/, 404)
    ---------------------------------------------------------------------
    - Add to cart: SAME localStorage key and line format as js/app.js
      (rody_cart_v2, { key: id|colour, productId, color, qty, image,

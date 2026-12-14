@@ -13,7 +13,11 @@
 
   function setMenu(open) {
     links.classList.toggle('open', open);
-    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var ic = toggle.querySelector('i');
+      if (ic) { ic.classList.toggle('fa-bars', !open); ic.classList.toggle('fa-xmark', open); }
+    }
   }
   function setMore(open) {
     if (!more || !moreBtn) return;

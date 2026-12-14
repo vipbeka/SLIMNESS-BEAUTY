@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — Premium Motion Controller
+   سليمنس آند بيوتي تكنولوجيز — Premium Motion Controller
    One observer, transform/opacity-first motion, dynamic DOM safe.
    ===================================================================== */
 (function () {

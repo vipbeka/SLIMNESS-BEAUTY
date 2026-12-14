@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — Admin Panel (Enhanced Edition)
+   سليمنس آند بيوتي تكنولوجيز — Admin Panel (Enhanced Edition)
    - دخول، تنقل، إدارة منتجات + ألوان + Made-To-Order
    - الكوبونات، الاسترجاع، الإعدادات الكاملة
    - 🆕: زرار رفع الصور شغّال، وضع المخزون قابل للضغط
@@ -27,7 +27,7 @@
   window.adminToast = toast;
   // SBT: لو الحفظ فشل لأن Supabase لسه مش متوصل، اعرض الرسالة الواضحة بدل "فشل"
   const SITE = window.SBT_SITE_CONFIG || {};
-  const BRAND_NAME = (SITE.brand && SITE.brand.name_ar) || 'SLIMNESS & BEAUTY TECHNOLOGIES';
+  const BRAND_NAME = (SITE.brand && SITE.brand.name_ar) || 'سليمنس آند بيوتي تكنولوجيز';
   function errMsg(e, fallback) {
     if (e && (e.code === 'SUPABASE_NOT_CONFIGURED' || e.message_ar)) return e.message_ar || e.message;
     return fallback;
@@ -169,7 +169,7 @@
     coupons:'الكوبونات الذكية',
     testimonials:'آراء العملاء', hero:'القسم الرئيسي (الهيرو)',
     banners:'البانرات والاقتراحات',
-    trust:'شريط الثقة', why:'قسم "ليه SLIMNESS & BEAUTY TECHNOLOGIES"', ticker:'الإعلان والتيكر',
+    trust:'شريط الثقة', why:'قسم "ليه سليمنس آند بيوتي تكنولوجيز"', ticker:'الإعلان والتيكر',
     cta:'بانر التواصل', footer:'الفوتر والسوشيال', 'customer-service':'نافذة خدمة العميل', settings:'الإعدادات العامة',
     payment: 'إعدادات الدفع', email: 'إيميلات Brevo', invoice: 'شكل الفاتورة',
     backup: 'النسخ الاحتياطي', account:'الحساب وكلمة السر'

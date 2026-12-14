@@ -1,5 +1,5 @@
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — LOCAL ADMIN PREVIEW (design review only)
+   سليمنس آند بيوتي تكنولوجيز — LOCAL ADMIN PREVIEW (design review only)
    ---------------------------------------------------------------------
    Lets you open admin.html without Supabase, to review the panel's design.
 

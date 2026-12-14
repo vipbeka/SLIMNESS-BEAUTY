@@ -1,5 +1,5 @@
 // =====================================================================
-// SLIMNESS & BEAUTY TECHNOLOGIES — trigger-seo-build edge function
+// سليمنس آند بيوتي تكنولوجيز — trigger-seo-build edge function
 //
 // Called by the admin button «تحديث صفحات جوجل» (js/admin.js → NanoStore.requestSeoBuild).
 //   POST /functions/v1/trigger-seo-build

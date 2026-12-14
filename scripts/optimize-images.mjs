@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* =====================================================================
-   SLIMNESS & BEAUTY TECHNOLOGIES — image optimisation (npm run build:images)
+   سليمنس آند بيوتي تكنولوجيز — image optimisation (npm run build:images)
    ---------------------------------------------------------------------
    1) assets/*.png|jpg → assets/*.webp (originals stay as <picture> fallback)
    2) assets/og-image.jpg (1200x630): logo + hero photo on the brand navy
