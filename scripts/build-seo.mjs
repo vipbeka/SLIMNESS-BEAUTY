@@ -184,7 +184,7 @@ async function loadFromSupabase(url, key) {
     return r.json();
   };
   const tryGet = async (withSlug, noSlug) => { try { return await get(withSlug); } catch (e) {
-    if (/slug/i.test(e.message)) { warn('slug column missing — run the latest supabase/schema.sql. Falling back to data->>slug.'); return get(noSlug); }
+    if (/slug/i.test(e.message)) { warn('slug column missing in the database (Supabase migration sbt_schema). Falling back to data->>slug.'); return get(noSlug); }
     throw e;
   } };
   const prodRows = await tryGet('products?select=id,slug,data,created_at,updated_at', 'products?select=id,data,created_at,updated_at');

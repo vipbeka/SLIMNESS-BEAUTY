@@ -147,7 +147,7 @@
   /* ---------------------------------------------------------------------
      TODO(supabase): when Supabase is connected (js/site-config.js → supabase.url
      + anonKey), also store each request in public.consultations
-     (table + RLS are in supabase/schema.sql: public insert only, admin read).
+     (table + RLS: Supabase migration sbt_schema — public insert only, admin read).
      Turn it on by replacing the early `return` below with the insert:
 
        var sb = window.__RODY_SB__;

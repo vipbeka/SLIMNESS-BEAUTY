@@ -6,7 +6,7 @@
      in لوحة التحكم ← «صفحة الضمان والصيانة» shows without a new build.
    - Form: inserts into public.maintenance_requests. Visitors may insert only
      name / phone / order_number / device / problem; RLS + a trigger force
-     the status and limit requests (supabase/abandoned-carts-and-maintenance.sql).
+     the status and limit requests (Supabase migration sbt_abandoned_carts_and_maintenance).
    - Without Supabase, or when saving fails, the request goes on WhatsApp.
    - ?order=SBT-123&device=… pre-fills the form (e.g. a link from tracking).
    ===================================================================== */

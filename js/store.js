@@ -416,7 +416,6 @@
   }
 
   // ===== Admin helpers for the column tables (checkout_drafts, maintenance_requests) =====
-  const SETUP_SQL_FILE = 'supabase/abandoned-carts-and-maintenance.sql';
   function tableError(error) {
     const msg = String((error && (error.message || error.details)) || '');
     const missing = error && (error.code === '42P01' || error.code === 'PGRST205' || error.code === 'PGRST204' ||
@@ -424,7 +423,7 @@
     const e = new Error(msg || 'DB_ERROR');
     e.code = missing ? 'TABLE_MISSING' : (error && error.code) || 'DB_ERROR';
     e.message_ar = missing
-      ? 'الجدول ده لسه مش موجود في قاعدة البيانات. شغّل ملف ' + SETUP_SQL_FILE + ' في Supabase (SQL Editor) مرة واحدة.'
+      ? 'الجدول ده مش موجود في قاعدة البيانات (Supabase). لازم يتفعّل الأول.'
       : 'حصلت مشكلة في قاعدة البيانات: ' + (msg || 'خطأ غير معروف');
     return e;
   }

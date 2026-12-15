@@ -15,7 +15,7 @@
     supabase: {
       url: 'https://fboxeosrqioihxnftpcr.supabase.co',
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZib3hlb3NycWlvaWh4bmZ0cGNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDUxMjcsImV4cCI6MjExMjgyMTEyN30.T2nJOySYSUk2JfdBgisshKC9YFq466_pw3LKWWzgmc8', // public anon key (safe in the browser; RLS protects data)
-      bucket: 'products'  // public storage bucket (created by supabase/schema.sql)
+      bucket: 'products'  // public storage bucket (created by the sbt_schema migration)
     },
     turnstile: {
       siteKey: ''         // Cloudflare Turnstile public site key (optional)

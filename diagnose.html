@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#12284F">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <script src="js/site-config.js?v=e691d4f5b8"></script>
+  <script src="js/site-config.js?v=87e75c3bf6"></script>
   <style>
     body{font-family:Cairo,Tahoma,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;background:#F4F8FA;color:#0F1D33}
     .card{background:#fff;border:1px solid #D6E6EC;border-radius:16px;padding:22px;box-shadow:0 6px 22px rgba(7,18,38,.08)}
@@ -40,7 +40,7 @@
         ? '<span class="ok">✓ Turnstile مفعّل</span>'
         : '<span class="muted">Turnstile مش مفعّل (اختياري) — الطلب بيكمل من غيره.</span>';
       if (sb.url && sb.anonKey) {
-        document.getElementById('db').innerHTML = '<span class="muted">اختبار القراءة الفعلي بيعتمد على وجود الجداول وسياسات RLS من supabase/schema.sql.</span>';
+        document.getElementById('db').innerHTML = '<span class="muted">اختبار القراءة الفعلي بيعتمد على وجود الجداول وسياسات RLS في قاعدة البيانات.</span>';
       }
     })();
   </script>
