@@ -269,6 +269,11 @@
   var start = Date.now(), t = 0, raf = 0, running = false, inView = true;
 
   function draw() {
+    // Mobile/tablet browsers may drop and restore the canvas backing store,
+    // which resets its size or transform: re-check every frame so the drawing
+    // always covers the whole hero.
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) resize(true);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (Date.now() - lastMove > 2400) {
       tx = 0.5 + 0.3 * Math.sin(t * 0.21) * Math.cos(t * 0.13);
       ty = 0.5 + 0.24 * Math.sin(t * 0.17 + 1.1);
@@ -371,6 +376,7 @@
   }
 
   document.addEventListener('visibilitychange', sync);
+  c.addEventListener('contextrestored', function () { resize(true); if (!running) draw(); });
 
   // --- Knobs: live rebuild (idempotent; no rAF stacking, no new listeners) ---
   window.__ocReinit = function () { seedKnobs(); resize(true); if (!running) draw(); };
