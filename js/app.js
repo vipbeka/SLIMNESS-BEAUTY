@@ -1393,15 +1393,9 @@ window.SBT_setImgSrc = function (el, url) {
       el.textContent = val;
       el.style.display = val > 0 ? 'flex' : 'none';
     };
-    set('navCartBadge', count);
     set('cartFabBadge', count);
     set('dockCartBadge', count);
     const favCount = favorites.length;
-    const fav = $('navFavBadge');
-    if (fav) {
-      fav.textContent = favCount;
-      fav.style.display = favCount > 0 ? 'flex' : 'none';
-    }
     set('dockFavBadge', favCount);
     set('menuCartBadge', count);
     set('menuFavBadge', favCount);
@@ -2716,6 +2710,142 @@ window.SBT_setImgSrc = function (el, url) {
       refreshMotionAfterRender();
     });
   });
+
+  // ---------- Hero folders (المنتجات / الأقسام): open the folder → file cards ----------
+  (function setupHeroFolders() {
+    const slots = Array.prototype.slice.call(document.querySelectorAll('.sbt-folder-slot[data-folder]'));
+    if (!slots.length) return;
+    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let dataFresh = false;
+    let timedOut = false;
+    let lastSig = { products: null, categories: null };
+
+    const trig = (slot) => slot.querySelector('.sbt-folder');
+    const panel = (slot) => slot.querySelector('.sbt-folder-files');
+
+    function setOpen(slot, open) {
+      slot.classList.toggle('is-open', open);
+      const t = trig(slot);
+      if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        const p = panel(slot);
+        if (p) p.scrollTop = 0;
+      }
+    }
+    function closeAll(except) {
+      slots.forEach(s => { if (s !== except && s.classList.contains('is-open')) setOpen(s, false); });
+    }
+
+    function statusHtml(text) { return `<p class="sbt-files-status">${escapeHtml(text)}</p>`; }
+
+    function fileHtml(i, attrs, img, icon, name) {
+      const media = img
+        ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async">`
+        : `<i class="fas ${escapeHtml(icon)}" aria-hidden="true"></i>`;
+      return `<button type="button" class="sbt-file" style="--i:${Math.min(i, 12)}" ${attrs}>
+          <span class="sbt-file-img">${media}</span>
+          <span class="sbt-file-name">${escapeHtml(name)}</span>
+        </button>`;
+    }
+
+    function render() {
+      const ready = !!(window.NanoStore && NanoStore.isReady && NanoStore.isReady());
+      const settled = dataFresh || timedOut;
+      slots.forEach(slot => {
+        const kind = slot.getAttribute('data-folder');
+        const p = panel(slot);
+        if (!p) return;
+        let html;
+        if (kind === 'products') {
+          const list = Array.isArray(PRODUCTS) ? PRODUCTS : [];
+          if (list.length) {
+            html = list.map((pr, i) => {
+              const id = pr._docId || pr.id;
+              return fileHtml(i, `data-prod-id="${escapeHtml(id)}"`, mainProductImage(pr), 'fa-box', pr.name || '');
+            }).join('');
+          } else {
+            html = statusHtml(ready && settled ? 'لا توجد أجهزة حالياً.' : 'جاري التحميل…');
+          }
+        } else if (kind === 'categories') {
+          const list = Array.isArray(CATEGORIES) ? CATEGORIES : [];
+          if (list.length) {
+            html = list.map((c, i) => {
+              const id = c._docId || c.id;
+              return fileHtml(i, `data-cat-id="${escapeHtml(id)}"`, c.image || '', c.icon || 'fa-tag', c.name || '');
+            }).join('');
+          } else {
+            html = statusHtml(ready && settled ? 'لا توجد أقسام حالياً.' : 'جاري التحميل…');
+          }
+        } else {
+          return;
+        }
+        if (lastSig[kind] === html) return;
+        lastSig[kind] = html;
+        p.innerHTML = html;
+      });
+    }
+
+    function goToProduct(id) {
+      const card = document.querySelector(`#productsGrid .product-card[data-prod-id="${window.CSS && CSS.escape ? CSS.escape(id) : String(id).replace(/["\\]/g, '\\$&')}"]`);
+      if (card && card.offsetParent !== null) {
+        card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+        card.classList.remove('sbt-file-target');
+        void card.offsetWidth;
+        card.classList.add('sbt-file-target');
+        setTimeout(() => card.classList.remove('sbt-file-target'), 1900);
+      } else if (typeof window.openProductDetail === 'function') {
+        window.openProductDetail(id);
+      }
+    }
+
+    slots.forEach(slot => {
+      const t = trig(slot);
+      const p = panel(slot);
+      if (!t || !p) return;
+      t.setAttribute('role', 'button');
+      t.setAttribute('aria-expanded', 'false');
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        const open = !slot.classList.contains('is-open');
+        closeAll(slot);
+        setOpen(slot, open);
+      });
+      t.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); t.click(); }
+      });
+      p.addEventListener('click', (e) => {
+        const btn = e.target.closest('.sbt-file');
+        if (!btn || !p.contains(btn)) return;
+        const prodId = btn.getAttribute('data-prod-id');
+        const catId = btn.getAttribute('data-cat-id');
+        setOpen(slot, false);
+        if (prodId != null) goToProduct(prodId);
+        else if (catId != null && typeof window.filterByCategory === 'function') window.filterByCategory(catId);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      slots.forEach(s => { if (s.classList.contains('is-open') && !s.contains(e.target)) setOpen(s, false); });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      slots.forEach(s => {
+        if (!s.classList.contains('is-open')) return;
+        const hadFocus = s.contains(document.activeElement);
+        setOpen(s, false);
+        if (hadFocus) { const t = trig(s); if (t) t.focus(); }
+      });
+    });
+
+    document.addEventListener('rody:data-fresh', () => { dataFresh = true; render(); });
+    ['rody:store-ready', 'rody:products-updated', 'rody:categories-updated'].forEach(evt => {
+      document.addEventListener(evt, render);
+    });
+    // Supabase unreachable → stop the loading text quietly after a while
+    setTimeout(() => { timedOut = true; render(); }, 9000);
+    document.addEventListener('DOMContentLoaded', render);
+    render();
+  })();
 
   // ✅ عند تغيّر الأوردرات (جديد/تحديث/حذف) → أعد بناء فهرس الرتب وحدّث الآراء فوراً
   // ده بيخلي رتبة العميل اللي بتظهر في الآراء تتغيّر تلقائياً لمّا يترقّى لرتبة تانية
