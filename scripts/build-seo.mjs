@@ -263,7 +263,7 @@ function stampAssets(html) {
 // ---------------------------------------------------------------------
 // 5) templates
 // ---------------------------------------------------------------------
-const FA = 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';
+const FA = '/assets/fonts/fontawesome-6.5.1/css/all.min.css';
 function headCommon({ title, description, canonical, ogType = 'website', image, imageAlt, imageW, imageH, extraMeta = '', jsonLd = [], robots = 'index, follow, max-image-preview:large' }) {
   const img = abs(image || SEO.ogImage || 'assets/og-image.jpg');
   return `
@@ -296,7 +296,6 @@ function headCommon({ title, description, canonical, ogType = 'website', image, 
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="512x512">
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
   <link rel="preload" href="/assets/fonts/Cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="${FA}" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="${FA}"></noscript>
   <link rel="stylesheet" href="/css/fonts.css">

@@ -1,6 +1,7 @@
 /* =====================================================================
    تقنيات الرشاقة والجمال — Brevo Email Integration
-   - يبعت إيميلات تأكيد الطلب، تحديث الحالة، الديبوزت، الاسترجاع
+   - يبعت إيميلات تحديث الحالة، الديبوزت، الاسترجاع (من لوحة التحكم)
+   - تأكيد الطلب وإشعار المالك بالطلب الجديد بيتبعتوا من السيرفر (submit-order)
    - الإعدادات بتيجي من settings.email في Supabase
    ===================================================================== */
 (function () {
@@ -22,7 +23,6 @@
       senderName:  (e.brevo_sender_name || brand.name_ar || 'تقنيات الرشاقة والجمال').trim(),
       shopName:    brand.name_ar || 'تقنيات الرشاقة والجمال',
       whatsapp:    String(brand.whatsapp || '').replace(/\D/g, ''),
-      ownerEmail:  (e.owner_email || '').trim(),
       flags:       e
     };
   }
@@ -103,30 +103,11 @@
   window.RodyEmail = {
     isConfigured() { return isConfigured(getCfg()); },
     getConfig: getCfg,
-    async sendOwnerTest(toEmail) {
-      const cfg = getCfg();
-      const destination = (toEmail || cfg.ownerEmail || '').trim();
-      if (!destination) return { ok: false, reason: 'NO_OWNER_EMAIL' };
-      const intro = `هذه رسالة اختبار لتنبيه مالك متجر <strong>${esc(cfg.shopName)}</strong> عند وصول طلب جديد.`;
-      const content = `<div style="padding:16px;border:1px solid #3FB8C2;background:#fffaf0;border-radius:12px;line-height:1.9;">إذا وصلت هذه الرسالة، فإعداد تنبيه المالك يعمل بنجاح. عند إنشاء طلب جديد سيتم إرسال تفاصيله إلى هذا البريد.</div>`;
-      const html = shell('🔔 اختبار تنبيه المالك', intro, content, 'هذه رسالة اختبار فقط وليست طلبًا حقيقيًا.', cfg);
-      return sendRaw(destination, cfg.senderName || cfg.shopName, `${cfg.shopName} | اختبار تنبيه طلب جديد`, html, 'Owner new-order notification test');
-    },
     async sendTest(toEmail) {
       const cfg = getCfg();
       const intro = `هذه رسالة اختبار من <strong>${esc(cfg.shopName)}</strong> `;
       const html = shell('🧪 رسالة اختبار', intro, '<p>الإعدادات شغّالة بنجاح وممكن تستقبل إشعارات الأوردرات والاسترجاعات هنا </p>', 'لو وصلتك دي يبقى كل شيء تمام!', cfg);
       return sendRaw(toEmail, '', `${cfg.shopName} | اختبار إيميل`, html, 'Test Email');
-    },
-    async sendOwnerNewOrderEmail(order) {
-      const cfg = getCfg();
-      const destination = cfg.ownerEmail;
-      if (!destination) return { ok: false, reason: 'NO_OWNER_EMAIL' };
-      if (!order) return { ok: false, reason: 'NO_ORDER' };
-      const intro = `وصل طلب جديد إلى <strong>${esc(cfg.shopName)}</strong> ويحتاج إلى المراجعة.`;
-      const footer = `<strong>الحالة الحالية:</strong> قيد المراجعة — يمكنك متابعة الطلب من لوحة التحكم.`;
-      const html = shell('🔔 طلب جديد يحتاج للمراجعة', intro, orderSummary(order), footer, cfg);
-      return sendRaw(destination, cfg.senderName || cfg.shopName, `${cfg.shopName} | 🔔 طلب جديد #${order.order_number}`, html, `New order ${order.order_number}`);
     },
     async sendOrderConfirmation(order) {
       if (!order || !order.email) return { ok: false, reason: 'NO_EMAIL' };
@@ -215,30 +196,6 @@
       const footer = 'هنتواصل معاك قريباً علشان نظبط طريقة استلام المنتج ورد المبلغ. شكراً لصبرك ';
       const html = shell('✅ تم قبول طلب الاسترجاع', intro, content, footer, cfg);
       return sendRaw(toEmail, name, `${cfg.shopName} | ✅ قبول طلب الاسترجاع - #${orderNum}`, html, '');
-    },
-    async sendAdminPasswordResetEmail(toEmail, resetUrl, expiresAtIso) {
-      if (!toEmail || !resetUrl) return { ok: false, reason: 'MISSING_DATA' };
-      const cfg = getCfg();
-      const expiresAt = expiresAtIso ? new Date(expiresAtIso) : null;
-      const expiresLabel = expiresAt && !Number.isNaN(expiresAt.getTime())
-        ? expiresAt.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
-        : 'خلال 30 دقيقة';
-      const content = `
-        <div style="line-height:1.9;font-size:15px;color:#071226;">
-          تم استلام طلب إعادة تعيين كلمة سر لوحة التحكم الخاصة بمتجر <strong>${esc(cfg.shopName)}</strong>.<br>
-          لو الطلب ده منك، اضغط على الزر التالي لإدخال كلمة سر جديدة:
-        </div>
-        <div style="margin:24px 0;text-align:center;">
-          <a href="${esc(resetUrl)}" style="display:inline-block;padding:14px 28px;border-radius:14px;background:linear-gradient(135deg,#3FB8C2 0%,#12284F 100%);color:#fff;text-decoration:none;font-weight:800;font-size:15px;box-shadow:0 12px 28px rgba(15,155,168, 0.32);">🔐 إعادة تعيين كلمة السر</a>
-        </div>
-        <div style="padding:14px 16px;border:1px solid #D6E6EC;background:#F4F8FA;border-radius:14px;color:#071226;font-size:14px;line-height:1.9;">
-          <strong>تنبيه أمني:</strong> الرابط صالح مرة واحدة فقط، وتنتهي صلاحيته في <strong>${esc(expiresLabel)}</strong>.
-        </div>
-        <div style="margin-top:16px;font-size:12.5px;color:#33435C;word-break:break-word;direction:ltr;text-align:left;">${esc(resetUrl)}</div>`;
-      const intro = `مرحباً، وصلك هذا الإيميل لأنك طلبت إعادة تعيين كلمة سر لوحة التحكم.`;
-      const footer = `إذا لم تطلب تغيير كلمة السر، تجاهل الرسالة ولن يتم تعديل أي شيء.`;
-      const html = shell('🔐 إعادة تعيين كلمة سر لوحة التحكم', intro, content, footer, cfg);
-      return sendRaw(toEmail, cfg.senderName || cfg.shopName, `${cfg.shopName} | إعادة تعيين كلمة السر`, html, `Reset link: ${resetUrl}`);
     },
     async sendReturnRejectedEmail(returnReq, adminNote = '') {
       const toEmail = returnReq && (returnReq.customer_email || returnReq.email);

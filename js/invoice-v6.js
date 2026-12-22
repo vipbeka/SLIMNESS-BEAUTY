@@ -74,7 +74,8 @@ body { margin:0; padding:14px; background:#F4F8FA; font-family:'Cairo',Tahoma,sa
 .inv-1::before, .inv-1::after { content:''; position:absolute; left:0; right:0; height:10px; background-image: radial-gradient(circle, transparent 5px, #fff 5px); background-size:14px 14px; background-position:-7px 0; }
 .inv-1::before { top:-1px; background-image: radial-gradient(circle, #F4F8FA 5px, #fff 5.5px); }
 .inv-1::after  { bottom:-1px; background-image: radial-gradient(circle, #F4F8FA 5px, #fff 5.5px); }
-.inv-1 h1 { font-size:16px; font-weight:900; color:#0F1D33; margin:0; text-align:center; letter-spacing:-0.3px; }
+/* no letter-spacing on Arabic text: html2canvas then draws every letter apart in the PNG / PDF */
+.inv-1 h1 { font-size:16px; font-weight:900; color:#0F1D33; margin:0; text-align:center; }
 .inv-1 .logo { width:44px; height:44px; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; font-size:22px; background:linear-gradient(135deg,#3FB8C2,#0F9BA8,#12284F); color:#fff; border-radius:12px; box-shadow:0 4px 10px rgba(15,155,168, 0.3); overflow:hidden; }
 .inv-1 .logo img { width:100%; height:100%; object-fit:cover; border-radius:11px; }
 .inv-1 .tag { font-size:10.5px; color:#33435C; text-align:center; margin-bottom:6px; }
@@ -254,7 +255,7 @@ body { margin:0; padding:14px; background:#E3F4F6; font-family:'Cairo',Tahoma,sa
 body { margin:0; padding:14px; background:#fff; font-family:'Cairo',Tahoma,sans-serif; color:#111; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .inv-3 { max-width:380px; margin:0 auto; background:#fff; border:2px solid #111; padding:14px 16px; font-size:12px; line-height:1.55; }
 .inv-3 .head { display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:2px solid #111; margin-bottom:10px; }
-.inv-3 .left h1 { font-size:18px; font-weight:900; margin:0; letter-spacing:-0.5px; }
+.inv-3 .left h1 { font-size:18px; font-weight:900; margin:0; }
 .inv-3 .left .sub { font-size:10.5px; color:#666; margin-top:2px; }
 .inv-3 .logo { width:40px; height:40px; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; border-radius:6px; overflow:hidden; }
 .inv-3 .logo img { width:100%; height:100%; object-fit:cover; }
@@ -263,7 +264,7 @@ body { margin:0; padding:14px; background:#fff; font-family:'Cairo',Tahoma,sans-
 .inv-3 .meta .l { color:#666; font-weight:700; }
 .inv-3 .meta .v { font-weight:800; color:#111; }
 .inv-3 .sec { padding:8px 0; border-bottom:1px dashed #ccc; }
-.inv-3 .sec-t { font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#666; font-weight:900; margin-bottom:5px; }
+.inv-3 .sec-t { font-size:10.5px; color:#666; font-weight:900; margin-bottom:5px; }
 .inv-3 .v-line { font-size:11.5px; color:#111; }
 .inv-3 table { width:100%; border-collapse:collapse; font-size:11px; margin-top:5px; }
 .inv-3 th { background:#111; color:#fff; padding:5px 6px; text-align:right; font-size:10.5px; }

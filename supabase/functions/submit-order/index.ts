@@ -13,6 +13,15 @@
 //   codes used by the front-end: OUT_OF_STOCK (details: product_name, selected_color,
 //   available), ORDER_SAVE_FAILED, ORDER_VERIFY_FAILED, TURNSTILE_REQUIRED
 //
+// After a saved order (in the background, the customer never waits for it):
+//   - confirmation email to the customer (Brevo)
+//   - alert to the owner by email (Brevo) and / or WhatsApp (CallMeBot), as set in
+//     the admin page «إشعارات الطلبات» (settings_private, row 'notify')
+//
+// Admin only: body { action: "notify_test", channel: "whatsapp" | "email" } with the
+// admin's session token sends a sample alert through the same code
+// → { ok, message_ar }.
+//
 // Prices, shipping, coupon discount and deposit are RECOMPUTED here from the
 // database; whatever the browser sent for money fields is ignored.
 // Turnstile is verified only when the TURNSTILE_SECRET env var is set.
@@ -66,71 +75,178 @@ function escHtml(v: unknown): string {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
 
-// Order confirmation email, sent from the server so the Brevo key never reaches a browser.
-// The key is read from the admin-only settings_private table.
-async function sendConfirmationEmail(supabase: any, emailCfg: Json, brandName: string, order: Json): Promise<void> {
+// ---------- Messages: customer confirmation + owner alerts ----------
+// Sent from the server so the Brevo / CallMeBot keys never reach a visitor's browser.
+type SendResult = { ok: boolean; detail: string };
+
+const DEFAULT_BRAND = "تقنيات الرشاقة والجمال";
+const WA_PHONE_RE = /^[1-9][0-9]{7,14}$/;
+const money = (n: unknown) => `${Number(n || 0).toLocaleString("ar-EG")} ج.م`;
+const payLabel = (o: Json) =>
+  (o.payment_method === "online_full" ? "أونلاين كامل" : o.payment_method === "cod_deposit" ? "استلام + ديبوزت" : "الدفع عند الاستلام") +
+  (Number(o.deposit_amount) > 0 ? ` (ديبوزت ${money(o.deposit_amount)})` : "");
+
+async function loadPrivate(supabase: any): Promise<{ brevoKey: string; notify: Json }> {
+  const { data, error } = await supabase.from("settings_private").select("id, data").in("id", ["main", "notify"]);
+  if (error) throw error;
+  const row = (id: string): Json => (data || []).find((r: Json) => r.id === id)?.data || {};
+  return { brevoKey: String(row("main").brevo_api_key || "").trim(), notify: row("notify") };
+}
+
+async function sendMail(cfg: { key: string; sender: string; senderName: string }, to: Json, subject: string, htmlContent: string): Promise<SendResult> {
   try {
-    const sendCustomer = !!order.email && emailCfg.notify_order_confirm !== false;
-    const ownerEmail = String(emailCfg.owner_email || "").trim();
-    const sendOwner = EMAIL_RE.test(ownerEmail) && emailCfg.notify_owner_new_order !== false;
-    if (!sendCustomer && !sendOwner) return;
-    const sender = String(emailCfg.brevo_sender_email || "").trim();
-    if (!sender) return;
-    const { data: priv } = await supabase.from("settings_private").select("data").eq("id", "main").maybeSingle();
-    const apiKey = String(priv?.data?.brevo_api_key || "").trim();
-    if (!apiKey) return;
-    const money = (n: number) => `${Number(n || 0).toLocaleString("ar-EG")} ج.م`;
-    const rows = (order.items || []).map((it: Json) =>
-      `<tr><td style="padding:8px;border:1px solid #D6E6EC;">${escHtml(it.product_name)}${it.selected_color ? ` (${escHtml(it.selected_color)})` : ""}</td>` +
-      `<td style="padding:8px;border:1px solid #D6E6EC;text-align:center;">${escHtml(it.quantity)}</td>` +
-      `<td style="padding:8px;border:1px solid #D6E6EC;">${money(it.line_total)}</td></tr>`).join("");
-    const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F4F8FA;padding:24px;">
+    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { "api-key": cfg.key, "Content-Type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ sender: { email: cfg.sender, name: cfg.senderName }, to: [to], subject, htmlContent }),
+    });
+    if (r.ok) return { ok: true, detail: "" };
+    const out = await r.json().catch(() => ({}));
+    return { ok: false, detail: str(out?.message || `HTTP ${r.status}`, 160) };
+  } catch (e) {
+    return { ok: false, detail: e instanceof DOMException && e.name === "TimeoutError" ? "الخدمة ما ردتش" : "تعذر الاتصال" };
+  }
+}
+
+// https://www.callmebot.com/blog/free-api-whatsapp-messages/
+async function sendWhatsapp(phone: string, key: string, text: string): Promise<SendResult> {
+  try {
+    const r = await fetch("https://api.callmebot.com/whatsapp.php?" + new URLSearchParams({ phone: "+" + phone, text, apikey: key }), {
+      signal: AbortSignal.timeout(20000),
+    });
+    // it can answer 200 with the refusal in the page text, after repeating the message
+    const reply = (await r.text()).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").split(key).join("***").trim();
+    const at = reply.search(/invalid|error|not (?:found|valid|allowed|authorized)|denied|paused|blocked|wrong/i);
+    return { ok: r.status === 200 && at < 0, detail: reply.slice(Math.max(0, at - 60), Math.max(0, at) + 100) || `HTTP ${r.status}` };
+  } catch (e) {
+    return { ok: false, detail: e instanceof DOMException && e.name === "TimeoutError" ? "الخدمة ما ردتش" : "تعذر الاتصال" };
+  }
+}
+
+function itemRows(order: Json): string {
+  return (order.items || []).map((it: Json) =>
+    `<tr><td style="padding:8px;border:1px solid #D6E6EC;">${escHtml(it.product_name)}${it.selected_color ? ` (${escHtml(it.selected_color)})` : ""}</td>` +
+    `<td style="padding:8px;border:1px solid #D6E6EC;text-align:center;">${escHtml(it.quantity)}</td>` +
+    `<td style="padding:8px;border:1px solid #D6E6EC;">${money(it.line_total)}</td></tr>`).join("");
+}
+function customerHtml(order: Json, brandName: string): string {
+  return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F4F8FA;padding:24px;">
       <div style="max-width:640px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #D6E6EC;">
         <div style="background:#12284F;color:#fff;padding:20px 24px;"><b>${escHtml(brandName)}</b><h2 style="margin:8px 0 0;">تم استلام طلبك</h2></div>
         <div style="padding:20px 24px;color:#0F1D33;line-height:1.9;">
           <p>أهلاً ${escHtml(order.full_name)}، شكراً لطلبك.</p>
           <p>رقم الطلب: <b>${escHtml(order.order_number)}</b><br>كلمة سر التتبع: <b>${escHtml(order.order_password)}</b></p>
-          <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">${itemRows(order)}</table>
           <p>الشحن: ${money(order.shipping)}<br><b>الإجمالي: ${money(order.total)}</b></p>
           <p>هنكلمك قريب لتأكيد الطلب.</p>
         </div>
       </div></div>`;
-    const send = async (to: Json, subject: string, htmlContent: string) => {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 6000);
-      await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
-        body: JSON.stringify({
-          sender: { email: sender, name: String(emailCfg.brevo_sender_name || brandName) },
-          to: [to],
-          subject,
-          htmlContent,
-        }),
-      }).catch(() => {});
-      clearTimeout(t);
-    };
-    const jobs: Promise<void>[] = [];
-    if (sendCustomer) {
-      jobs.push(send({ email: order.email, name: order.full_name }, `تأكيد طلبك ${order.order_number} | ${brandName}`, html));
-    }
-    if (sendOwner) {
-      const payLabel = order.payment_method === "online_full" ? "أونلاين كامل" : order.payment_method === "cod_deposit" ? "استلام + ديبوزت" : "الدفع عند الاستلام";
-      const ownerHtml = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#0F1D33;">
+}
+function ownerHtml(order: Json): string {
+  return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#0F1D33;">
         <h2 style="color:#12284F;">طلب جديد ${escHtml(order.order_number)}</h2>
         <p>العميل: <b>${escHtml(order.full_name)}</b> — ${escHtml(order.phone)}<br>
         العنوان: ${escHtml(order.governorate)}، ${escHtml(order.city)}، ${escHtml(order.address)}<br>
-        طريقة الدفع: ${payLabel}${Number(order.deposit_amount) > 0 ? ` (ديبوزت ${money(order.deposit_amount)})` : ""}</p>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
+        طريقة الدفع: ${payLabel(order)}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">${itemRows(order)}</table>
         <p>الشحن: ${money(order.shipping)}<br><b>الإجمالي: ${money(order.total)}</b></p>
       </div>`;
-      jobs.push(send({ email: ownerEmail }, `طلب جديد ${order.order_number} | ${brandName}`, ownerHtml));
+}
+// WhatsApp turns any address in a message into a link, so what the customer typed
+// is kept on one line and its web addresses are broken up.
+function plain(v: unknown, max: number): string {
+  return str(v, max).replace(/https?:\/\/|www\./gi, "").replace(/\.(?=\S)/g, ". ").replace(/\s+/g, " ");
+}
+function ownerText(order: Json): string {
+  const items: Json[] = order.items || [];
+  const lines = items.slice(0, 6).map((it) =>
+    `• ${plain(it.product_name, 60)}${it.selected_color ? ` (${plain(it.selected_color, 30)})` : ""} × ${Number(it.quantity) || 1}`);
+  if (items.length > 6) lines.push(`• + ${items.length - 6}`);
+  return [
+    `*طلب جديد ${order.order_number}*`,
+    `${plain(order.full_name, 80)} - ${order.phone}`,
+    `${plain(order.governorate, 40)}، ${plain(order.city, 60)}`,
+    ...lines,
+    `الإجمالي: ${money(order.total)}`,
+    `الدفع: ${payLabel(order)}`,
+  ].join("\n");
+}
+
+async function sendOrderMessages(supabase: any, settings: Json, order: Json): Promise<void> {
+  try {
+    const { brevoKey, notify } = await loadPrivate(supabase);
+    const emailCfg: Json = settings.email || {};
+    const brandName = String(settings.brand?.name_ar || DEFAULT_BRAND);
+    const mail = { key: brevoKey, sender: String(emailCfg.brevo_sender_email || "").trim(), senderName: String(emailCfg.brevo_sender_name || brandName) };
+    const canMail = !!mail.key && !!mail.sender;
+    const jobs: [string, Promise<SendResult>][] = [];
+    if (canMail && order.email && emailCfg.notify_order_confirm !== false) {
+      jobs.push(["customer email", sendMail(mail, { email: order.email, name: order.full_name }, `تأكيد طلبك ${order.order_number} | ${brandName}`, customerHtml(order, brandName))]);
     }
-    await Promise.all(jobs);
+    if (canMail && notify.notify_email === true && EMAIL_RE.test(String(notify.owner_email || ""))) {
+      jobs.push(["owner email", sendMail(mail, { email: notify.owner_email }, `طلب جديد ${order.order_number} | ${brandName}`, ownerHtml(order))]);
+    }
+    if (notify.notify_whatsapp === true && WA_PHONE_RE.test(String(notify.whatsapp_phone || "")) && notify.whatsapp_apikey) {
+      jobs.push(["owner whatsapp", sendWhatsapp(notify.whatsapp_phone, String(notify.whatsapp_apikey), ownerText(order))]);
+    }
+    for (const [name, job] of jobs) {
+      const r = await job;
+      if (!r.ok) console.error(`[submit-order] ${name} not sent for ${order.order_number}`); // no customer data in the logs
+    }
   } catch (e) {
-    console.error("confirmation email failed", e);
+    console.error("[submit-order] order messages failed", e);
   }
+}
+
+// keep the function alive until the messages are out, without making the customer wait
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+async function inBackground(p: Promise<unknown>): Promise<void> {
+  if (typeof EdgeRuntime !== "undefined" && typeof EdgeRuntime.waitUntil === "function") EdgeRuntime.waitUntil(p);
+  else await p;
+}
+
+// ---------- Admin: «ابعت تجربة» ----------
+const SAMPLE_ORDER: Json = {
+  order_number: "(تجربة)", full_name: "عميل تجربة", phone: "01000000000",
+  governorate: "القاهرة", city: "مدينة نصر", address: "عنوان تجربة", payment_method: "cod",
+  items: [{ product_name: "جهاز تجربة", quantity: 1, line_total: 1000 }], shipping: 50, total: 1050,
+};
+async function notifyTest(req: Request, channel: string): Promise<Response> {
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const { data: who, error: whoErr } = jwt ? await supabase.auth.getUser(jwt) : { data: null, error: true };
+  if (whoErr || !who?.user) return fail(401, "UNAUTHORIZED", "الجلسة انتهت، سجل دخول تاني");
+  const { data: adminRow, error: adminErr } = await supabase.from("admin_users").select("user_id").eq("user_id", who.user.id).maybeSingle();
+  if (adminErr) return fail(500, "ADMIN_CHECK_FAILED", "تعذر التحقق من صلاحية الأدمن");
+  if (!adminRow) return fail(403, "FORBIDDEN", "الحساب ده مش أدمن");
+  const { data: allowed, error: rlErr } = await supabase.rpc("sbt_rate_hit", {
+    p_kind: "notify_test", p_key: who.user.id, p_max: 10, p_window_seconds: 3600, p_record: true,
+  });
+  if (rlErr || allowed === false) return fail(429, "RATE_LIMIT", "جرّبت كتير في وقت قصير. استنى شوية وجرّب تاني.");
+
+  const { brevoKey, notify } = await loadPrivate(supabase);
+  if (channel === "whatsapp") {
+    if (!WA_PHONE_RE.test(String(notify.whatsapp_phone || "")) || !notify.whatsapp_apikey) {
+      return fail(400, "NOT_CONFIGURED", "احفظ رقم الواتساب والمفتاح الأول");
+    }
+    const r = await sendWhatsapp(notify.whatsapp_phone, String(notify.whatsapp_apikey), "رسالة تجربة، مش طلب حقيقي\n" + ownerText(SAMPLE_ORDER));
+    return json(200, { ok: r.ok, message_ar: r.ok ? "اتبعتت. المفروض توصلك على واتساب خلال دقيقة" : `CallMeBot رفض الرسالة: ${r.detail}` });
+  }
+  if (channel === "email") {
+    const { data: row } = await supabase.from("settings").select("data").eq("id", "main").maybeSingle();
+    const emailCfg: Json = row?.data?.email || {};
+    const sender = String(emailCfg.brevo_sender_email || "").trim();
+    if (!brevoKey || !sender) return fail(400, "NOT_CONFIGURED", "اربط Brevo الأول من صفحة «إيميلات بريفو» (المفتاح وإيميل المرسل)");
+    if (!EMAIL_RE.test(String(notify.owner_email || ""))) return fail(400, "NOT_CONFIGURED", "احفظ الإيميل اللي هيوصله الإشعار الأول");
+    const brandName = String(row?.data?.brand?.name_ar || DEFAULT_BRAND);
+    const r = await sendMail({ key: brevoKey, sender, senderName: String(emailCfg.brevo_sender_name || brandName) },
+      { email: notify.owner_email }, `رسالة تجربة | ${brandName}`, ownerHtml(SAMPLE_ORDER));
+    return json(200, { ok: r.ok, message_ar: r.ok ? "اتبعت. راجع الإيميل، ولو مش موجود شوف الـ Spam" : `Brevo رفض الإيميل: ${r.detail}` });
+  }
+  return fail(400, "BAD_CHANNEL", "طريقة إشعار غير معروفة");
 }
 
 async function verifyTurnstile(token: string, ip: string | null): Promise<boolean> {
@@ -162,6 +278,7 @@ Deno.serve(async (req) => {
   } catch {
     return fail(400, "ORDER_SAVE_FAILED", "بيانات الطلب غير صالحة");
   }
+  if (body && body.action === "notify_test") return await notifyTest(req, String(body.channel || ""));
   const o: Json = body && typeof body.order === "object" && body.order ? body.order : null as any;
   if (!o) return fail(400, "ORDER_SAVE_FAILED", "بيانات الطلب غير صالحة");
 
@@ -347,7 +464,6 @@ Deno.serve(async (req) => {
   if (!saved || !saved.order_number || !saved.order_password) {
     return fail(500, "ORDER_VERIFY_FAILED", "تعذر التحقق من نتيجة حفظ الطلب. تواصل مع إدارة المتجر قبل إعادة الإرسال");
   }
-  await sendConfirmationEmail(supabase, (settingsRow?.data?.email as Json) || {},
-    String(settingsRow?.data?.brand?.name_ar || "تقنيات الرشاقة والجمال"), saved);
+  await inBackground(sendOrderMessages(supabase, (settingsRow?.data as Json) || {}, saved));
   return json(200, { order: { ...saved, _docId: saved.order_number } });
 });

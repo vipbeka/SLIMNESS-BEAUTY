@@ -168,14 +168,14 @@
 
   const PAGE_TITLES = {
     dashboard:'لوحة المعلومات', reports:'تقرير المبيعات', orders:'الطلبات', drafts:'السلات المتروكة',
-    returns: 'الاسترجاعات', maintenance:'طلبات الصيانة', warranty:'صفحة الضمان والصيانة',
+    returns: 'الاسترجاعات', maintenance:'طلبات الصيانة', consultations:'طلبات الاستشارة', warranty:'صفحة الضمان والصيانة',
     products:'المنتجات', categories:'الأقسام',
     coupons:'الكوبونات الذكية',
     testimonials:'آراء العملاء', hero:'القسم الرئيسي (الهيرو)',
     banners:'البانرات والاقتراحات',
     trust:'شريط الثقة', why:'قسم "ليه تقنيات الرشاقة والجمال"', ticker:'الإعلان والتيكر',
     cta:'بانر التواصل', footer:'الفوتر والسوشيال', 'customer-service':'نافذة خدمة العميل', settings:'الإعدادات العامة',
-    payment: 'إعدادات الدفع', email: 'إيميلات Brevo', invoice: 'شكل الفاتورة',
+    payment: 'إعدادات الدفع', notify: 'إشعارات الطلبات الجديدة', email: 'إيميلات Brevo', invoice: 'شكل الفاتورة',
     backup: 'النسخ الاحتياطي', account:'الحساب وكلمة السر'
   };
 
@@ -190,6 +190,7 @@
     if (page==='orders')      renderOrders();
     if (page==='drafts')      renderDrafts();
     if (page==='maintenance') renderMaintenance();
+    if (page==='consultations') renderConsultations();
     if (page==='warranty')    loadWarrantyPage();
     if (page==='returns')     renderReturns();
     if (page==='customers')   renderCustomers();
@@ -207,6 +208,7 @@
     if (page==='customer-service') loadCustomerService();
     if (page==='settings')         loadBrand();
     if (page==='payment')     loadPayment();
+    if (page==='notify')      loadNotifyPage();
     if (page==='email')       loadEmailSettings();
     if (page==='invoice')     loadInvoiceTemplates();
     if (page==='backup')      loadBackup();
@@ -2879,14 +2881,12 @@
     $('em_notify_return_approved').checked = e.notify_return_approved !== false;
     $('em_notify_return_rejected').checked = e.notify_return_rejected !== false;
     setVal('em_test_to', NanoStore.getSettings().brand && NanoStore.getSettings().brand.email || '');
-    setVal('em_owner_email', e.owner_email || '');
   }
   window.saveEmailSettings = async function() {
     const email = {
       brevo_api_key:      getVal('em_api_key').trim(),
       brevo_sender_email: getVal('em_sender_email').trim(),
       brevo_sender_name:  getVal('em_sender_name').trim() || BRAND_NAME,
-      owner_email:        getVal('em_owner_email').trim(),
       notify_order_confirm:    $('em_notify_order_confirm').checked,
       notify_processing:       $('em_notify_processing').checked,
       notify_shipped:          $('em_notify_shipped').checked,
@@ -2898,20 +2898,6 @@
     };
     try { await NanoStore.saveSettings({ email }); toast('✅ تم حفظ إعدادات Brevo'); }
     catch (e) { toast(errMsg(e, 'فشل'), 'error'); }
-  };
-  window.sendOwnerTestEmail = async function() {
-    const to = (getVal('em_owner_email') || '').trim();
-    if (!to) { toast('اكتب إيميل المالك أولاً', 'error'); return; }
-    if (!window.RodyEmail || !RodyEmail.isConfigured()) {
-      toast('احفظ بيانات Brevo الأول', 'error');
-      return;
-    }
-    toast('جاري إرسال رسالة المالك...', 'info');
-    try {
-      const r = await RodyEmail.sendOwnerTest(to);
-      if (r.ok) toast('✅ وصلت رسالة اختبار المالك — راجع Inbox / Spam');
-      else toast('فشل: ' + (r.reason || 'مشكلة'), 'error');
-    } catch (e) { toast('فشل: ' + e.message, 'error'); }
   };
   window.sendTestEmail = async function() {
     const to = (getVal('em_test_to') || '').trim();
@@ -3918,7 +3904,207 @@
     });
   })();
 
-  // sidebar counters for the two new lists (quietly hidden until the SQL file is run)
+  // =====================================================================
+  // 💬 طلبات الاستشارة المجانية (من نموذج الصفحة الرئيسية)
+  // =====================================================================
+  let _consults = [];
+  const CONSULT_STATUS = {
+    new: 'جديد', contacted: 'تم التواصل', converted: 'اشترى', closed: 'مقفول'
+  };
+  const countNewConsults = () => _consults.filter(c => (c.status || 'new') === 'new').length;
+  function consultMessage(c) {
+    return (c.name ? 'أهلاً ' + c.name : 'أهلاً بحضرتك') + '، معاك فريق ' + BRAND_NAME + '.\n' +
+      'وصلنا طلب الاستشارة بتاعك' + (c.device ? ' بخصوص ' + c.device : '') + '.\n' +
+      'تحب نكلمك إمتى علشان نساعدك تختار الجهاز المناسب ليك؟';
+  }
+  async function renderConsultations() {
+    const wrap = $('consultList');
+    if (!wrap) return;
+    wrap.innerHTML = loadingHtml();
+    try {
+      _consults = await NanoStore.getConsultations();
+    } catch (e) {
+      _consults = [];
+      wrap.innerHTML = dbNoticeHtml(e, 'renderConsultations');
+      return;
+    }
+    drawConsultations();
+    setNavBadge('consultBadge', countNewConsults());
+  }
+  window.renderConsultations = renderConsultations;
+
+  function drawConsultations() {
+    const wrap = $('consultList');
+    if (!wrap) return;
+    const q = String(getVal('consultSearch') || '').trim().toLowerCase();
+    const flt = getVal('consultFilter');
+    let list = _consults.slice();
+    if (flt === 'active') list = list.filter(c => ['new', 'contacted'].includes(c.status || 'new'));
+    else if (flt) list = list.filter(c => (c.status || 'new') === flt);
+    if (q) list = list.filter(c => [c.name, c.phone, c.clinic, c.device, c.message]
+      .some(x => String(x || '').toLowerCase().includes(q)));
+    if (!list.length) {
+      const msg = !_consults.length
+        ? 'لسه مفيش طلبات استشارة. أول ما حد يبعت نموذج «استشارة مجانية» من الصفحة الرئيسية هيظهر هنا.'
+        : (q ? 'مفيش نتايج للبحث ده.' : 'مفيش طلبات في الحالة دي.');
+      wrap.innerHTML = `<div class="rpt-empty"><i class="fas fa-comments" aria-hidden="true"></i><p>${msg}</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div class="orders-table-wrap" style="overflow-x:auto;"><table class="table maint-table consult-table">
+      <thead><tr><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>الرسالة</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${list.map(c => {
+        const st = CONSULT_STATUS[c.status] ? c.status : 'new';
+        const id = escapeHtml(c.id);
+        const wa = waLink(c.phone, consultMessage(c));
+        return `<tr class="consult-row is-${st}">
+          <td class="muted" title="${escapeHtml(fmtDate(c.created_at))}">${escapeHtml(relTime(c.created_at))}</td>
+          <td>
+            <strong>${escapeHtml(c.name || '')}</strong>
+            ${c.clinic ? `<div class="muted">${escapeHtml(c.clinic)}</div>` : ''}
+            <div><a href="tel:${escapeHtml(c.phone || '')}" class="phone-pill"><i class="fas fa-phone"></i> ${escapeHtml(c.phone || '')}</a></div>
+            ${c.admin_note ? `<div class="row-note"><i class="fas fa-note-sticky" aria-hidden="true"></i> ${escapeHtml(c.admin_note)}</div>` : ''}
+          </td>
+          <td>${c.device ? escapeHtml(c.device) : '<span class="muted">لسه مش محدد</span>'}</td>
+          <td class="maint-problem">${c.message ? `<div>${escapeHtml(c.message)}</div>` : '<span class="muted">—</span>'}</td>
+          <td>
+            <select class="form-select draft-status" data-act="status" data-id="${id}" aria-label="حالة طلب الاستشارة">
+              ${Object.keys(CONSULT_STATUS).map(s => `<option value="${s}"${s === st ? ' selected' : ''}>${CONSULT_STATUS[s]}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <div class="row-actions">
+              ${wa ? `<a class="btn btn-sm btn-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener" data-act="contact" data-id="${id}" title="كلّمه على واتساب"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-act="note" data-id="${id}" title="ملاحظة ليك" aria-label="ملاحظة"><i class="fas fa-note-sticky"></i></button>
+              <button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="${id}" title="حذف" aria-label="حذف"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  async function patchConsult(id, patch, okMsg) {
+    try {
+      const row = await NanoStore.updateConsultation(id, patch);
+      const i = _consults.findIndex(c => c.id === id);
+      if (i >= 0) _consults[i] = Object.assign({}, _consults[i], row || patch);
+      if (okMsg) toast(okMsg);
+    } catch (e) {
+      if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(e, 'فشل الحفظ'), 'error');
+    }
+    drawConsultations();
+    setNavBadge('consultBadge', countNewConsults());
+  }
+
+  (function bindConsultations() {
+    const wrap = $('consultList');
+    if (!wrap) return;
+    const search = $('consultSearch'), filter = $('consultFilter');
+    if (search) search.addEventListener('input', drawConsultations);
+    if (filter) filter.addEventListener('change', drawConsultations);
+    wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b || b.tagName === 'SELECT') return;
+      const c = _consults.find(x => x.id === b.dataset.id);
+      if (!c) return;
+      if (b.dataset.act === 'contact') {
+        if ((c.status || 'new') === 'new') patchConsult(c.id, { status: 'contacted' });
+      } else if (b.dataset.act === 'note') {
+        const note = prompt('ملاحظة على طلب الاستشارة ده (بتظهر ليك بس):', c.admin_note || '');
+        if (note === null) return;
+        patchConsult(c.id, { admin_note: note.trim().slice(0, 1000) || null }, 'تم حفظ الملاحظة');
+      } else if (b.dataset.act === 'delete') {
+        if (!confirm('تمسح طلب الاستشارة ده؟ مش هتقدر ترجّعه.')) return;
+        NanoStore.deleteConsultation(c.id).then(() => {
+          _consults = _consults.filter(x => x.id !== c.id);
+          drawConsultations();
+          setNavBadge('consultBadge', countNewConsults());
+          toast('تم الحذف');
+        }).catch(err => { if (!(window.NanoStore && NanoStore.__sbtPreview)) toast(errMsg(err, 'فشل الحذف'), 'error'); });
+      }
+    });
+    wrap.addEventListener('change', (e) => {
+      const s = e.target.closest('select[data-act="status"]');
+      if (s) patchConsult(s.dataset.id, { status: s.value }, 'تم تحديث الحالة');
+    });
+  })();
+
+  // =====================================================================
+  // 🔔 إشعارات الطلبات الجديدة للمالك (settings_private → submit-order)
+  // =====================================================================
+  let _notify = null;   // آخر إعدادات اتحملت من السيرفر (null = لسه ما اتحملتش)
+  const NOTIFY_EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+  // 01XXXXXXXXX → 201XXXXXXXXX، وبيقبل الأرقام العربي و +20 و 0020
+  function waNotifyPhone(v) {
+    let d = String(v || '').replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    return /^01\d{9}$/.test(d) ? '2' + d : d;
+  }
+  function drawNotifyState() {
+    const put = (id, ok, text) => {
+      const el = $(id);
+      if (el) { el.textContent = text; el.className = 'notify-state ' + (ok ? 'is-on' : 'is-off'); }
+    };
+    const n = _notify || {};
+    const brevo = (NanoStore.getSettings().email) || {};
+    const waOk = n.notify_whatsapp && n.whatsapp_phone && n.whatsapp_apikey;
+    put('ntfWaState', waOk, waOk ? 'شغال' : 'مش شغال');
+    const mailOn = n.notify_email && n.owner_email;
+    const brevoOk = brevo.brevo_api_key && brevo.brevo_sender_email;
+    put('ntfEmState', mailOn && brevoOk, mailOn && brevoOk ? 'شغال' : (mailOn ? 'محتاج ربط Brevo' : 'مش شغال'));
+  }
+  async function loadNotifyPage() {
+    const notice = $('notifyNotice');
+    if (!notice) return;
+    notice.innerHTML = '';
+    try { _notify = await NanoStore.getNotifySettings(); }
+    catch (e) { _notify = null; notice.innerHTML = dbNoticeHtml(e, 'loadNotifyPage'); drawNotifyState(); return; }
+    $('ntf_wa_on').checked = _notify.notify_whatsapp === true;
+    setVal('ntf_wa_phone', _notify.whatsapp_phone);
+    setVal('ntf_wa_key', _notify.whatsapp_apikey);
+    $('ntf_em_on').checked = _notify.notify_email === true;
+    setVal('ntf_em_to', _notify.owner_email);
+    drawNotifyState();
+  }
+  window.loadNotifyPage = loadNotifyPage;
+  window.saveNotifySettings = async function(quiet) {
+    if (!_notify) { toast('الإعدادات لسه ما اتحملتش، دوس «إعادة المحاولة» الأول', 'error'); return false; }
+    const cfg = {
+      notify_whatsapp: $('ntf_wa_on').checked,
+      whatsapp_phone: waNotifyPhone(getVal('ntf_wa_phone')),
+      whatsapp_apikey: getVal('ntf_wa_key').trim(),
+      notify_email: $('ntf_em_on').checked,
+      owner_email: getVal('ntf_em_to').trim().toLowerCase()
+    };
+    if (cfg.notify_whatsapp && !/^\d{8,15}$/.test(cfg.whatsapp_phone)) { toast('رقم الواتساب مش مظبوط (مثال: 01012345678)', 'error'); return false; }
+    if (cfg.notify_whatsapp && !/^[\w-]{3,64}$/.test(cfg.whatsapp_apikey)) { toast('اكتب المفتاح اللي بعتهولك بوت CallMeBot', 'error'); return false; }
+    if (cfg.notify_email && !NOTIFY_EMAIL_RE.test(cfg.owner_email)) { toast('اكتب إيميل صحيح', 'error'); return false; }
+    try {
+      _notify = await NanoStore.saveNotifySettings(cfg);
+      setVal('ntf_wa_phone', _notify.whatsapp_phone);
+      drawNotifyState();
+      if (quiet !== true) toast('✅ تم حفظ إعدادات الإشعارات');
+      return true;
+    } catch (e) {
+      if (!NanoStore.__sbtPreview) toast(errMsg(e, 'فشل الحفظ'), 'error');
+      return false;
+    }
+  };
+  window.testOrderAlert = async function(channel, btn) {
+    const on = $(channel === 'whatsapp' ? 'ntf_wa_on' : 'ntf_em_on');
+    if (on) on.checked = true;
+    if (!(await window.saveNotifySettings(true))) return;
+    if (btn) btn.disabled = true;
+    toast('جاري إرسال التجربة...', 'info');
+    try {
+      const r = await NanoStore.testOrderAlert(channel);
+      toast(r.message_ar || (r.ok ? 'اتبعتت التجربة' : 'فشل الإرسال'), r.ok ? 'success' : 'error');
+    } catch (e) {
+      if (!(e && e.__sbtPreview)) toast((e && (e.message_ar || e.message)) || 'فشل الإرسال', 'error');
+    } finally { if (btn) btn.disabled = false; }
+  };
+
+  // sidebar counters for the follow-up lists (quietly hidden until the tables exist)
   let _extraBadgesBusy = false;
   async function updateExtraBadges() {
     if (_extraBadgesBusy || !window.NanoStore || typeof NanoStore.getCheckoutDrafts !== 'function') return;
@@ -3932,6 +4118,10 @@
         const m = await NanoStore.getMaintenanceRequests();
         setNavBadge('maintBadge', m.filter(x => (x.status || 'new') === 'new').length);
       } catch (e) { setNavBadge('maintBadge', 0); }
+      try {
+        const c = await NanoStore.getConsultations();
+        setNavBadge('consultBadge', c.filter(x => (x.status || 'new') === 'new').length);
+      } catch (e) { setNavBadge('consultBadge', 0); }
     } finally { _extraBadgesBusy = false; }
   }
 
@@ -4041,6 +4231,8 @@
     if (page === 'reports') renderReports();
     if (page === 'drafts') renderDrafts();
     if (page === 'maintenance') renderMaintenance();
+    if (page === 'consultations') renderConsultations();
+    if (page === 'notify' && !_notify) loadNotifyPage();
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateExtraBadges(); });
 

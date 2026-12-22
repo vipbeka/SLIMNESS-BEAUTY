@@ -10,18 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/fonts/fontawesome-6.5.1/css/all.min.css">
   <script src="js/site-config.js?v=87e75c3bf6"></script>
   <!-- local-only admin preview (remove with js/admin-preview.js) -->
-  <script src="js/admin-preview.js?v=e837785ec2" data-page="admin"></script>
-  <link rel="stylesheet" href="css/admin.css?v=0d617ff8c1">
+  <script src="js/admin-preview.js?v=9c6dca8e35" data-page="admin"></script>
+  <link rel="stylesheet" href="css/admin.css?v=5c488de0b2">
   <link rel="stylesheet" href="css/decorations.css?v=26563b8529">
   <link rel="stylesheet" href="css/enhancements.css?v=7892430297">
   <link rel="stylesheet" href="css/new-features.css?v=b5bdf6f427">
   <link rel="stylesheet" href="css/rody-luxe.css?v=baadda09cd">
   <!-- html2canvas + jsPDF for invoice download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="js/vendor/html2canvas-1.4.1.min.js"></script>
+  <script defer src="js/vendor/jspdf-4.2.1.umd.min.js"></script>
   <link rel="icon" type="image/png" href="assets/favicon.png">
 </head>
 <body>
@@ -86,6 +86,10 @@
       <i class="fas fa-screwdriver-wrench"></i> طلبات الصيانة
       <span class="badge" id="maintBadge" style="display:none;">0</span>
     </div>
+    <div class="sidebar-link" data-page="consultations">
+      <i class="fas fa-comments"></i> طلبات الاستشارة
+      <span class="badge" id="consultBadge" style="display:none;">0</span>
+    </div>
     <div class="sidebar-link" data-page="customers">
       <i class="fas fa-user-group"></i> العملاء والرتب
     </div>
@@ -139,6 +143,9 @@
     </div>
     <div class="sidebar-link" data-page="payment">
       <i class="fas fa-credit-card"></i> إعدادات الدفع
+    </div>
+    <div class="sidebar-link" data-page="notify">
+      <i class="fas fa-bell"></i> إشعارات الطلبات
     </div>
     <div class="sidebar-link" data-page="email">
       <i class="fas fa-envelope"></i> إيميلات بريفو (Brevo)
@@ -381,6 +388,32 @@
             </select>
           </div>
           <div id="maintList"></div>
+        </div>
+      </div>
+
+      <!-- ========== CONSULTATIONS (طلبات الاستشارة) ========== -->
+      <div class="pane" data-pane="consultations">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-comments"></i> طلبات الاستشارة</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="btn btn-ghost btn-sm" href="index.html#consultSection" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> نموذج الاستشارة</a>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="renderConsultations()"><i class="fas fa-rotate"></i> تحديث</button>
+            </div>
+          </div>
+          <p class="card-sub">كل اللي طلبوا «استشارة مجانية» من الصفحة الرئيسية. الرسالة بتوصلك على واتساب، والنسخة دي علشان ما يضيعش منك عميل. كلّمه، وغيّر الحالة بعد ما تتواصل معاه.</p>
+          <div class="toolbar">
+            <input class="search-input" id="consultSearch" placeholder="بحث بالاسم أو الموبايل أو العيادة أو الجهاز...">
+            <select id="consultFilter" class="form-select" style="width:auto;min-width:170px;" aria-label="فلتر الحالة">
+              <option value="active">الجديدة واللي بتتابعها</option>
+              <option value="new">جديدة</option>
+              <option value="contacted">تم التواصل</option>
+              <option value="converted">اشترى</option>
+              <option value="closed">مقفولة</option>
+              <option value="">الكل</option>
+            </select>
+          </div>
+          <div id="consultList"></div>
         </div>
       </div>
 
@@ -989,6 +1022,60 @@
         </div>
       </div>
 
+      <!-- ========== NEW-ORDER ALERTS (إشعارات الطلبات الجديدة) ========== -->
+      <div class="pane" data-pane="notify">
+        <div class="card">
+          <div class="card-head">
+            <h2><i class="fas fa-bell"></i> إشعارات الطلبات الجديدة</h2>
+            <button type="button" class="btn btn-primary" onclick="saveNotifySettings()"><i class="fas fa-save"></i> حفظ</button>
+          </div>
+          <p class="card-sub">أول ما عميل يطلب، توصلك رسالة فيها رقم الطلب واسم العميل وموبايله والمنتجات والإجمالي. شغّل اللي يناسبك: واتساب أو إيميل أو الاتنين.</p>
+          <div id="notifyNotice"></div>
+
+          <section class="notify-block" aria-labelledby="ntfWaTitle">
+            <div class="notify-head">
+              <h3 id="ntfWaTitle"><i class="fab fa-whatsapp" aria-hidden="true"></i> إشعار واتساب</h3>
+              <span class="notify-state is-off" id="ntfWaState">مش شغال</span>
+              <label class="switch"><input type="checkbox" id="ntf_wa_on" aria-label="تشغيل إشعار الواتساب"><span class="slider"></span></label>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="ntf_wa_phone">رقم الواتساب اللي هيوصله الإشعار</label>
+                <input type="tel" id="ntf_wa_phone" class="form-input" placeholder="01012345678" inputmode="tel" dir="ltr" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ntf_wa_key">المفتاح (API Key) من CallMeBot</label>
+                <input type="password" id="ntf_wa_key" class="form-input" dir="ltr" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <details class="notify-steps">
+              <summary>إزاي أجيب المفتاح؟ (مجاني ومرة واحدة بس)</summary>
+              <ol>
+                <li>افتح <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener noreferrer">صفحة CallMeBot</a> وخد رقم البوت المكتوب فيها (الرقم بيتغير من وقت للتاني).</li>
+                <li>سجّل الرقم عندك، وابعتله على واتساب من نفس الرقم اللي هيوصله الإشعار الجملة دي زي ما هي: <code dir="ltr">I allow callmebot to send me messages</code></li>
+                <li>هيرد عليك بالمفتاح. حطه هنا ودوس «احفظ وابعت تجربة».</li>
+              </ol>
+              <p>لو المفتاح ما وصلش في دقيقتين، جرّب تاني بعد 24 ساعة. CallMeBot خدمة خارجية، فالإشعار (اسم العميل وموبايله والمنتجات) بيعدي عليها.</p>
+            </details>
+            <button type="button" class="btn btn-wa" onclick="testOrderAlert('whatsapp', this)"><i class="fas fa-paper-plane"></i> احفظ وابعت تجربة</button>
+          </section>
+
+          <section class="notify-block" aria-labelledby="ntfEmTitle">
+            <div class="notify-head">
+              <h3 id="ntfEmTitle"><i class="fas fa-envelope" aria-hidden="true"></i> إشعار إيميل</h3>
+              <span class="notify-state is-off" id="ntfEmState">مش شغال</span>
+              <label class="switch"><input type="checkbox" id="ntf_em_on" aria-label="تشغيل إشعار الإيميل"><span class="slider"></span></label>
+            </div>
+            <div class="form-group" style="max-width:420px;">
+              <label class="form-label" for="ntf_em_to">الإيميل اللي هيوصله الإشعار</label>
+              <input type="email" id="ntf_em_to" class="form-input" dir="ltr" placeholder="name@example.com" autocomplete="off">
+            </div>
+            <p class="notify-hint">الإيميل بيتبعت من حساب Brevo بتاعك. لو لسه ما ربطتوش، اربطه الأول من <button type="button" class="link-btn" onclick="goPage('email')">صفحة إيميلات بريفو</button>.</p>
+            <button type="button" class="btn btn-secondary" onclick="testOrderAlert('email', this)"><i class="fas fa-paper-plane"></i> احفظ وابعت تجربة</button>
+          </section>
+        </div>
+      </div>
+
       <!-- ========== EMAIL (Brevo) ========== -->
       <div class="pane" data-pane="email">
         <div class="card">
@@ -1031,11 +1118,7 @@
             <input type="email" id="em_test_to" class="form-input" placeholder="إيميل للتجربة" style="max-width:280px;direction:ltr;text-align:left;">
             <button class="btn btn-secondary" onclick="sendTestEmail()"><i class="fas fa-paper-plane"></i> إرسال اختبار</button>
           </div>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input type="email" id="em_owner_email" class="form-input" placeholder="إيميل المالك لاستقبال التنبيهات" style="max-width:280px;direction:ltr;text-align:left;">
-            <button class="btn btn-primary" onclick="sendOwnerTestEmail()"><i class="fas fa-user-shield"></i> إرسال رسالة المالك</button>
-          </div>
-          <small style="display:block;margin-top:6px;color:var(--text-3);font-size:0.78rem;">احفظ إعدادات البريد أولًا، ثم استخدم الزر لإرسال رسالة اختبار خاصة بالمالك.</small>
+          <p class="notify-hint" style="margin-top:12px;">عايز يوصلك إيميل أو رسالة واتساب مع كل طلب جديد؟ شغّلها من <button type="button" class="link-btn" onclick="goPage('notify')">إشعارات الطلبات</button>.</p>
         </div>
       </div>
 
@@ -1398,10 +1481,10 @@
 
 <script defer src="js/supabase-init-v7.js?v=3524bcbc6e"></script>
 <script defer src="js/data.js?v=2b303c1e47"></script>
-<script defer src="js/store.js?v=97efb84c1d"></script>
-<script defer src="js/email.js?v=167b17b5d9"></script>
-<script defer src="js/invoice.js?v=aaf6ddc215"></script>
-<script defer src="js/admin.js?v=b1084d56d4"></script>
+<script defer src="js/store.js?v=fb7fb2b775"></script>
+<script defer src="js/email.js?v=869268fef3"></script>
+<script defer src="js/invoice.js?v=8747d89c03"></script>
+<script defer src="js/admin.js?v=e19737725a"></script>
 
 <!-- ❌ Save-error banner: يظهر تلقائياً لو أي حفظ فشل على السيرفر -->
 <div id="rodySaveErrorBanner" style="display:none;position:fixed;top:0;left:0;right:0;background:#b91c1c;color:#fff;padding:14px 20px;text-align:center;z-index:99999;font-family:system-ui,Tahoma,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)">

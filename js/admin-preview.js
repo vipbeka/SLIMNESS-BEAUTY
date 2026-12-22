@@ -372,11 +372,22 @@
       { id: 'prv-mnt-3', name: 'مركز لمسة جمال', phone: '01234567890', order_number: '', device: 'جهاز قديم من غير رقم طلب',
         problem: 'محتاجين صيانة دورية وتغيير الفلتر.', status: 'resolved', created_at: hoursAgo(24 * 9) }
     ].map(function (m) { m.updated_at = m.created_at; return m; });
+    var consultations = [
+      { id: 'prv-cns-1', name: 'د. نهى عادل', phone: '01055566677', clinic: 'مركز نهى للتجميل', device: P(0).name,
+        message: 'عايزة جهاز مناسب لمركز صغير، والميزانية في حدود ٤٠ ألف. ممكن تقسيط؟', status: 'new', created_at: hoursAgo(1.5) },
+      { id: 'prv-cns-2', name: 'كريم فؤاد', phone: '01188899900', clinic: '', device: '',
+        message: '', status: 'new', created_at: hoursAgo(9) },
+      { id: 'prv-cns-3', name: 'د. رانيا صبحي', phone: '01244455566', clinic: 'عيادة العلاج الطبيعي، المنصورة', device: P(2).name,
+        message: 'محتاجة أعرف الفرق بينه وبين الموديل الأحدث، وهل فيه تدريب؟', status: 'contacted', admin_note: 'هتزورنا يوم السبت', created_at: hoursAgo(28) },
+      { id: 'prv-cns-4', name: 'هبة سمير', phone: '01533322211', clinic: '', device: P(3).name,
+        message: 'للاستخدام في البيت.', status: 'converted', created_at: hoursAgo(24 * 6) },
+      { id: 'prv-cns-5', name: 'تجربة', phone: '01000000000', clinic: '', device: '', message: '', status: 'closed', created_at: hoursAgo(24 * 12) }
+    ].map(function (c) { c.updated_at = c.created_at; return c; });
 
     return {
       products: products, categories: categories, settings: settings,
       orders: orders, returns: returns, coupons: coupons, testimonials: testimonials,
-      drafts: drafts, maintenance: maintenance
+      drafts: drafts, maintenance: maintenance, consultations: consultations
     };
   }
 
@@ -402,6 +413,8 @@
     store.getReturns      = function () { return data().returns; };
     store.getCheckoutDrafts      = function () { return Promise.resolve(data().drafts.slice()); };
     store.getMaintenanceRequests = function () { return Promise.resolve(data().maintenance.slice()); };
+    store.getConsultations       = function () { return Promise.resolve(data().consultations.slice()); };
+    store.getNotifySettings      = function () { return Promise.resolve({ notify_whatsapp: false, whatsapp_phone: '', whatsapp_apikey: '', notify_email: false, owner_email: '' }); };
     store.getAllOrders    = function () {
       return Promise.resolve(data().orders.slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }));
     };
@@ -423,9 +436,9 @@
     store.login = function () { return Promise.resolve(true); };
     store.logout = function () { clearFlag(); };
 
-    // writes → blocked
+    // writes (and the alert test, which really sends) → blocked
     Object.keys(store).forEach(function (k) {
-      if (typeof store[k] === 'function' && WRITE_RE.test(k)) {
+      if (typeof store[k] === 'function' && (WRITE_RE.test(k) || k === 'testOrderAlert')) {
         store[k] = function () { notifyBlocked(); return Promise.reject(previewError()); };
       }
     });

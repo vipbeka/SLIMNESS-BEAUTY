@@ -420,7 +420,7 @@
     }
   }
 
-  // ===== Admin helpers for the column tables (checkout_drafts, maintenance_requests) =====
+  // ===== Admin helpers for the column tables (checkout_drafts, maintenance_requests, consultations) =====
   function tableError(error) {
     const msg = String((error && (error.message || error.details)) || '');
     const missing = error && (error.code === '42P01' || error.code === 'PGRST205' || error.code === 'PGRST204' ||
@@ -824,6 +824,53 @@
     },
     async deleteMaintenanceRequest(id) {
       return adminDelete('maintenance_requests', id);
+    },
+
+    // ===== 💬 Consultation requests (table consultations, form on index.html #consultSection) =====
+    async getConsultations() {
+      return adminList('consultations', 'created_at');
+    },
+    async updateConsultation(id, patch) {
+      return adminUpdate('consultations', id, pick(patch, ['status', 'admin_note']));
+    },
+    async deleteConsultation(id) {
+      return adminDelete('consultations', id);
+    },
+
+    // ===== 🔔 New-order alerts to the owner =====
+    // Kept in the admin-only settings_private table (row 'notify'), never in the
+    // public settings row. Read by supabase/functions/submit-order after each order.
+    async getNotifySettings() {
+      requireAdminDb('settings_private');
+      const { data, error } = await sb().from('settings_private').select('data').eq('id', 'notify').maybeSingle();
+      if (error) throw tableError(error);
+      return (data && data.data) || {};
+    },
+    async saveNotifySettings(cfg) {
+      requireAdminDb('settings_private');
+      const data = pick(cfg, ['notify_email', 'owner_email', 'notify_whatsapp', 'whatsapp_phone', 'whatsapp_apikey']);
+      const { error } = await sb().from('settings_private').upsert({ id: 'notify', data, updated_at: new Date().toISOString() });
+      if (error) throw tableError(error);
+      return data;
+    },
+    // Sends a real test through the same server code that runs after an order.
+    async testOrderAlert(channel) {
+      requireAdminDb('settings_private');
+      const cfg = window.RODY_SUPABASE_CONFIG || {};
+      const base = String(cfg.url || '').replace(/\/$/, '');
+      let token = '';
+      try { const r = await sb().auth.getSession(); token = (r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) {}
+      if (!base || !cfg.anonKey) throw new Error('إعدادات قاعدة البيانات غير مكتملة');
+      if (!token) throw new Error('لازم تسجل دخول بحساب أدمن الأول');
+      const res = await fetch(base + '/functions/v1/submit-order', {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'notify_test', channel })
+      });
+      let body = {};
+      try { body = await res.json(); } catch (e) {}
+      if (!res.ok) throw new Error(body.message_ar || ('فشل الإرسال (' + res.status + ')'));
+      return body;
     },
 
     // ===== Settings =====
