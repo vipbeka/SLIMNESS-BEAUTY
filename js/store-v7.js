@@ -250,6 +250,11 @@
     return !!window.__RODY_SUPABASE_OFFLINE__ || !(window.SBT_SUPABASE_CONFIGURED);
   }
   const OFFLINE_MSG = 'المتجر لسه مش متوصل بقاعدة البيانات. الحفظ هيشتغل بعد ربط Supabase الجديد (js/site-config.js).';
+  function authError(msg) {
+    const e = new Error(msg);
+    e.message_ar = msg;
+    return e;
+  }
   function offlineError(kind) {
     const e = new Error(OFFLINE_MSG);
     e.code = 'SUPABASE_NOT_CONFIGURED';
@@ -983,8 +988,14 @@
     // ===== Testimonials =====
     async saveTestimonial(item) {
       requireDb('saveTestimonial');
-      const list = (cache.testimonials || []).slice();
       const id = item._docId || newDocId('t');
+      // السيرفر الأول: لو الحفظ فشل الأدمن لازم يعرف، والكاش المحلي ما يتغيرش
+      if (sbReady()) {
+        const data = Object.assign({}, item); delete data._docId;
+        const { error } = await sb().from(TBL.TESTIMONIALS).upsert({ id, data });
+        if (error) throw new Error('تعذر حفظ الرأي: ' + (error.message || ''));
+      }
+      const list = (cache.testimonials || []).slice();
       // ✅ إزالة أي تكرار سابق بنفس _docId أو بنفس بصمة المحتوى
       const contentFp = (item.name||'').trim().toLowerCase() + '|' + (item.text||'').trim();
       const dedup = list.filter(t => {
@@ -994,41 +1005,58 @@
         if (!t._docId && contentFp && ((t.name||'').trim().toLowerCase() + '|' + (t.text||'').trim()) === contentFp) return false;
         return true;
       });
-      const payload = Object.assign({ _docId: id }, item);
-      dedup.push(payload);
+      dedup.push(Object.assign({ _docId: id }, item));
       cache.testimonials = dedup;
       safeWrite(KEYS.TESTIMONIALS, dedup);
       safeWrite('rody_testi_managed_v1', true); // ✅ الأدمن تدخّل — منع رجوع الـ defaults
       emit('rody:testimonials-updated');
-      if (sbReady()) {
-        try {
-          const data = Object.assign({}, item); delete data._docId;
-          const { error } = await sb().from(TBL.TESTIMONIALS).upsert({ id, data });
-          if (error) throw error;
-        } catch (err) {
-          console.warn('[SBT] saveTestimonial server error:', err);
-        }
-      }
       return id;
     },
     async deleteTestimonial(id) {
       requireDb('deleteTestimonial');
       if (!id) throw new Error('معرّف الرأي غير صالح');
-      // امسح فوراً من الكاش المحلي
+      if (sbReady()) {
+        const { error } = await sb().from(TBL.TESTIMONIALS).delete().eq('id', id);
+        if (error) throw new Error('تعذر حذف الرأي: ' + (error.message || ''));
+      }
       cache.testimonials = (cache.testimonials || []).filter(t => (t._docId || t.id) !== id);
       safeWrite(KEYS.TESTIMONIALS, cache.testimonials);
       safeWrite('rody_testi_managed_v1', true); // ✅ الأدمن تدخّل — منع رجوع الـ defaults
       emit('rody:testimonials-updated');
-      if (sbReady()) {
-        try {
-          const { error } = await sb().from(TBL.TESTIMONIALS).delete().eq('id', id);
-          if (error) throw error;
-        } catch (err) {
-          console.warn('[SBT] deleteTestimonial server error:', err);
-          // حتى لو فشل السيرفر، الحذف المحلي اتم — نضمن إنه مفيش رجوع للـ defaults
-        }
-      }
       return true;
+    },
+    // ⭐ تقييم العميل من صفحة التتبع: بيتبعت للسيرفر برقم الطلب وكلمة السر (sbt_submit_review)،
+    // والسيرفر بياخد الاسم والمنتج من الطلب نفسه وبيحفظه "بانتظار المراجعة".
+    async submitReview(orderNumber, orderPassword, review) {
+      requireDb('submitReview');
+      const r = review || {};
+      const payload = {
+        rating: Number(r.rating) || 0,
+        text: String(r.text || '').trim().slice(0, 1000),
+        city: String(r.city || '').trim().slice(0, 60),
+        product_id: r.review_type === 'brand' ? '' : String(r.product_id || ''),
+        review_type: r.review_type === 'brand' ? 'brand' : ''
+      };
+      const res = await rpcOrNull('sbt_submit_review', {
+        p_number: String(orderNumber || ''), p_password: String(orderPassword || ''), p_payload: payload
+      });
+      const d = res.data || {};
+      if (res.missing || res.error || d.ok !== true) {
+        const e = new Error(d.message || 'تعذر إرسال التقييم، جرّب تاني');
+        e.code = d.code || (res.missing ? 'RPC_MISSING' : 'REVIEW_FAILED');
+        e.message_ar = d.message || 'تعذر إرسال التقييم، جرّب تاني';
+        throw e;
+      }
+      // نسخة محلية بانتظار المراجعة علشان صفحة التتبع تعرف إن المنتج اتقيّم (الموقع ما بيعرضش الـ pending)
+      const local = Object.assign({}, r, payload, {
+        _docId: d.id || newDocId('t'), order_number: String(orderNumber || ''),
+        verified_buyer: true, pending: true, published: false, created_at: new Date().toISOString()
+      });
+      if (!local.product_id) delete local.product_id;
+      if (!local.review_type) delete local.review_type;
+      cache.testimonials = (cache.testimonials || []).concat([local]);
+      safeWrite(KEYS.TESTIMONIALS, cache.testimonials);
+      return d.id || local._docId;
     },
 
     // ===== Orders =====
@@ -1929,8 +1957,7 @@
       }
     },
 
-    // ===== Auth =====
-    DEFAULT_ADMIN_EMAIL: (window.STORE_ADMIN_EMAIL || ''),
+    // ===== Auth (Supabase Auth بس — مفيش كلمات سر محفوظة في جدول أو في المتصفح) =====
     isLoggedIn() {
       try { return !!sessionStorage.getItem(KEYS.AUTH); }
       catch(e) { return false; }
@@ -1939,48 +1966,33 @@
       try { return JSON.parse(sessionStorage.getItem(KEYS.AUTH) || 'null'); }
       catch(e) { return null; }
     },
-    _getAdminEmails() {
-      const list = [
-        ...(Array.isArray(window.STORE_ADMIN_EMAILS) ? window.STORE_ADMIN_EMAILS : []),
-        window.STORE_ADMIN_EMAIL || '',
-        this.DEFAULT_ADMIN_EMAIL
-      ].filter(Boolean).map(e => String(e).trim().toLowerCase());
-      return Array.from(new Set(list));
+    async _waitForClient(ms) {
+      const end = Date.now() + (ms || 6000);
+      while (!sbReady() && !isOffline() && Date.now() < end) await new Promise(r => setTimeout(r, 150));
+      return sbReady() && !!sb().auth;
     },
     async login(email, password) {
       const normalizedEmail = String(email || '').trim().toLowerCase();
       const pwd = String(password || '');
       if (!normalizedEmail || !pwd) return false;
       if (isOffline()) throw offlineError('login');
-      if (sbReady() && sb().auth && typeof sb().auth.signInWithPassword === 'function') {
-        try {
-          const { data, error } = await sb().auth.signInWithPassword({ email: normalizedEmail, password: pwd });
-          if (data && data.session) {
-            // only accounts listed in public.admin_users may open the dashboard
-            const adm = await rpcOrNull('is_admin', {});
-            if (adm.missing || adm.error || adm.data !== true) {
-              try { await sb().auth.signOut(); } catch (e) {}
-              return false;
-            }
-            try { sessionStorage.setItem(KEYS.AUTH, JSON.stringify({ email: normalizedEmail, ts: Date.now(), via: 'auth' })); } catch (e) {}
-            try { localStorage.removeItem(KEYS.CREDENTIALS); } catch (e) {}
-            return true;
-          }
-          if (error && !/invalid login credentials/i.test(error.message || '')) {
-            console.warn('[SBT] auth login', error.message || error);
-          }
-        } catch (e) {}
+      if (!(await this._waitForClient()) || typeof sb().auth.signInWithPassword !== 'function') {
+        throw authError('تعذر الاتصال بالسيرفر — جرّب تاني بعد شوية');
       }
-      const creds = await this._getCredentials();
-      if (!creds || !creds.email || !creds.password || creds.password === 'stored_in_auth') return false;
-      const adminEmails = this._getAdminEmails();
-      if (!adminEmails.includes(String(creds.email).toLowerCase())) adminEmails.push(String(creds.email).toLowerCase());
-      if (!adminEmails.includes(normalizedEmail)) return false;
-      if (String(creds.email).toLowerCase() === normalizedEmail && creds.password === pwd) {
-        try { sessionStorage.setItem(KEYS.AUTH, JSON.stringify({ email: normalizedEmail, ts: Date.now(), via: 'legacy' })); } catch (e) {}
-        return true;
+      const { data, error } = await sb().auth.signInWithPassword({ email: normalizedEmail, password: pwd });
+      if (!data || !data.session) {
+        if (error && !/invalid login credentials/i.test(error.message || '')) console.warn('[SBT] auth login', error.message || error);
+        return false;
       }
-      return false;
+      // only accounts listed in public.admin_users may open the dashboard
+      const adm = await rpcOrNull('is_admin', {});
+      if (adm.missing || adm.error || adm.data !== true) {
+        try { await sb().auth.signOut(); } catch (e) {}
+        return false;
+      }
+      try { sessionStorage.setItem(KEYS.AUTH, JSON.stringify({ email: normalizedEmail, ts: Date.now(), via: 'auth' })); } catch (e) {}
+      try { localStorage.removeItem(KEYS.CREDENTIALS); } catch (e) {}
+      return true;
     },
     logout() {
       try { sessionStorage.removeItem(KEYS.AUTH); } catch (e) {}
@@ -1992,178 +2004,72 @@
         localStorage.removeItem(KEYS.RESET_TOKENS);
       } catch (e) {}
     },
+    // إيميل الأدمن اللي داخل دلوقتي بس (من جلسة Supabase Auth)
     async _getCredentials() {
-      if (sbReady()) {
-        try {
-          const { data: row, error } = await sb().from(TBL.CREDENTIALS).select('data').eq('id', 'main').maybeSingle();
-          if (!error && row && row.data && row.data.email && row.data.password && row.data.password !== 'stored_in_auth') return row.data;
-        } catch (e) {}
-      }
-      return null;
+      try {
+        if (!sbReady() || !sb().auth) return null;
+        const { data } = await sb().auth.getSession();
+        const em = data && data.session && data.session.user && data.session.user.email;
+        return em ? { email: String(em).toLowerCase() } : null;
+      } catch (e) { return null; }
     },
     async changeCredentials(newEmail, newPassword) {
       requireDb('changeCredentials');
       const email = String(newEmail || '').trim().toLowerCase();
-      const pub = await rpcOrNull('rody_change_admin_password', { p_email: email, p_password: String(newPassword || '') });
-      if (!pub.missing) {
-        if (pub.error || !pub.data || pub.data.ok === false) {
-          throw new Error((pub.data && pub.data.message) || 'تعذر تحديث كلمة السر على السيرفر');
-        }
-        try { localStorage.removeItem(KEYS.CREDENTIALS); } catch (e) {}
-        return true;
+      if (!(await this._waitForClient()) || typeof sb().auth.updateUser !== 'function') {
+        throw authError('تعذر الاتصال بالسيرفر — جرّب تاني');
       }
-      // Supabase Auth: غيّر كلمة سر المستخدم الحالي مباشرة
-      if (sbReady() && sb().auth && typeof sb().auth.updateUser === 'function') {
-        let sess = null;
-        try { sess = (await sb().auth.getSession()).data; } catch (e) {}
-        if (sess && sess.session) {
-          const upd = {};
-          if (newPassword) upd.password = String(newPassword);
-          if (email && sess.session.user && String(sess.session.user.email || '').toLowerCase() !== email) upd.email = email;
-          const { error: authErr } = await sb().auth.updateUser(upd);
-          if (authErr) throw new Error(authErr.message || 'تعذر تحديث كلمة السر');
-          return true;
-        }
-      }
-      const data = { email: email, password: newPassword };
-      if (sbReady()) {
-        const { error } = await sb().from(TBL.CREDENTIALS).upsert({ id: 'main', data });
-        if (error) throw new Error('تعذر تحديث كلمة السر');
-      }
-      return true;
+      let sess = null;
+      try { sess = (await sb().auth.getSession()).data; } catch (e) {}
+      if (!sess || !sess.session) throw authError('الجلسة انتهت — سجّل دخول تاني وبعدين غيّر البيانات');
+      const upd = {};
+      if (newPassword) upd.password = String(newPassword);
+      const current = String((sess.session.user && sess.session.user.email) || '').toLowerCase();
+      if (email && email !== current) upd.email = email;
+      if (!upd.password && !upd.email) return { ok: true, emailPending: false };
+      const { error } = await sb().auth.updateUser(upd);
+      if (error) throw authError(error.message || 'تعذر تحديث بيانات الدخول');
+      try { localStorage.removeItem(KEYS.CREDENTIALS); } catch (e) {}
+      return { ok: true, emailPending: !!upd.email };
     },
 
-    // ===== 🔐 Password Reset (Brevo) =====
+    // ===== 🔐 نسيت كلمة السر (Supabase Auth هو اللي بيبعت الإيميل) =====
+    // الرابط بيفتح admin-login وهناك الأدمن بيكتب كلمة السر الجديدة (completePasswordRecovery).
     _validateNewPassword(pwd) {
-      if (!pwd || pwd.length < 6) throw new Error('كلمة السر لازم 6 حروف على الأقل');
-      const hasLetter = /[a-zA-Z]/.test(pwd);
-      const hasNumber = /[0-9]/.test(pwd);
-      if (!hasLetter || !hasNumber) throw new Error('لازم تحتوي على حروف وأرقام');
+      if (!pwd || pwd.length < 8) throw authError('كلمة السر لازم 8 حروف على الأقل');
+      if (!/[a-zA-Z]/.test(pwd) || !/[0-9]/.test(pwd)) throw authError('كلمة السر لازم يكون فيها حروف إنجليزي وأرقام');
       return true;
-    },
-    async _sha256(text, salt = 'rody_reset_2026') {
-      const enc = new TextEncoder();
-      const data = enc.encode(salt + ':' + text + ':' + salt);
-      const buf = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-    },
-    _generateToken() {
-      const bytes = new Uint8Array(32);
-      crypto.getRandomValues(bytes);
-      return Array.from(bytes).map(b => b.toString(16).padStart(2,'0')).join('');
-    },
-    _getResetPageUrl(email, token) {
-      const base = (location.origin || '').replace(/\/$/, '');
-      const path = location.pathname || '/';
-      const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '/';
-      return `${base}${dir}reset-password.html?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
     },
     async requestPasswordReset(email) {
       requireDb('requestPasswordReset');
       const normalizedEmail = String(email || '').trim().toLowerCase();
-      if (!normalizedEmail) throw new Error('اكتب الإيميل الأول');
-      const adminEmails = this._getAdminEmails();
-      if (!adminEmails.includes(normalizedEmail)) {
-        throw new Error('الإيميل ده مش مسجل كأدمن.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw authError('اكتب الإيميل صح الأول');
+      if (!(await this._waitForClient()) || typeof sb().auth.resetPasswordForEmail !== 'function') {
+        throw authError('تعذر الاتصال بالسيرفر — جرّب تاني بعد شوية');
       }
-      if (!window.RodyEmail || !window.RodyEmail.isConfigured()) {
-        throw new Error('إعدادات Brevo غير مكتملة. روح لوحة التحكم → إيميلات Brevo وعدّلها أولاً.');
-      }
-      const rawToken = this._generateToken();
-      const tokenHash = await this._sha256(rawToken);
-      const createdAt = new Date();
-      const expiresAt = new Date(createdAt.getTime() + 30 * 60 * 1000);
-      const payload = {
-        email: normalizedEmail,
-        token_hash: tokenHash,
-        created_at: createdAt.toISOString(),
-        expires_at: expiresAt.toISOString(),
-        used: false,
-        requested_from: location.href || '',
-        user_agent: (navigator.userAgent || '').slice(0, 220)
-      };
-      let savedInDb = false;
-      if (sbReady()) {
-        try {
-          const { error } = await sb().from(TBL.RESETS).upsert({ id: tokenHash, data: payload });
-          if (!error) savedInDb = true;
-        } catch (err) {
-          console.warn('[SBT] reset token DB write fallback:', err);
+      const redirectTo = String(location.origin || '').replace(/\/$/, '') + '/admin-login';
+      const { error } = await sb().auth.resetPasswordForEmail(normalizedEmail, { redirectTo });
+      if (error) {
+        if (error.status === 429 || /rate limit|security purposes|too many/i.test(error.message || '')) {
+          throw authError('طلبت رسايل كتير ورا بعض. استنى شوية وجرّب تاني.');
         }
+        console.warn('[SBT] reset password', error.message || error);
+        throw authError('تعذر إرسال رسالة الاستعادة دلوقتي. جرّب تاني بعد شوية.');
       }
-      if (!savedInDb) {
-        const tokens = safeRead(KEYS.RESET_TOKENS, {}) || {};
-        tokens[tokenHash] = payload;
-        Object.keys(tokens).forEach(k => {
-          const t = tokens[k];
-          const expMs = new Date((t && t.expires_at) || 0).getTime();
-          if (!expMs || (Date.now() - expMs) > 7 * 24 * 60 * 60 * 1000) delete tokens[k];
-        });
-        safeWrite(KEYS.RESET_TOKENS, tokens);
-      }
-      const resetUrl = this._getResetPageUrl(normalizedEmail, rawToken);
-      const sendRes = await window.RodyEmail.sendAdminPasswordResetEmail(normalizedEmail, resetUrl, expiresAt.toISOString());
-      if (!sendRes || !sendRes.ok) {
-        throw new Error('تعذر إرسال الإيميل من Brevo. راجع إعدادات Brevo أو جرّب تاني.');
-      }
-      return { ok: true, expiresAt: expiresAt.toISOString() };
+      // نفس الرد سواء الإيميل أدمن أو لأ
+      return { ok: true };
     },
-    async _fetchResetToken(tokenHash) {
-      if (sbReady()) {
-        try {
-          const { data: row } = await sb().from(TBL.RESETS).select('data').eq('id', tokenHash).maybeSingle();
-          if (row && row.data) return { source: 'db', data: row.data };
-        } catch (e) {}
-      }
-      const tokens = safeRead(KEYS.RESET_TOKENS, {}) || {};
-      if (tokens[tokenHash]) return { source: 'local', data: tokens[tokenHash] };
-      return null;
-    },
-    async _markResetTokenUsed(tokenHash, source) {
-      const payload = { used: true, used_at: new Date().toISOString() };
-      if (source === 'db' && sbReady()) {
-        try {
-          const { data: row } = await sb().from(TBL.RESETS).select('data').eq('id', tokenHash).maybeSingle();
-          if (row) {
-            const merged = Object.assign({}, row.data || {}, payload);
-            await sb().from(TBL.RESETS).upsert({ id: tokenHash, data: merged });
-          }
-        } catch (e) {}
-      }
-      const tokens = safeRead(KEYS.RESET_TOKENS, {}) || {};
-      if (tokens[tokenHash]) {
-        tokens[tokenHash] = Object.assign({}, tokens[tokenHash], payload);
-        safeWrite(KEYS.RESET_TOKENS, tokens);
-      }
-    },
-    async verifyPasswordResetToken(email, token) {
-      const normalizedEmail = String(email || '').trim().toLowerCase();
-      const rawToken = String(token || '').trim();
-      if (!normalizedEmail || !rawToken) throw new Error('الرابط ناقص أو غير صالح');
-      const tokenHash = await this._sha256(rawToken);
-      const rec = await this._fetchResetToken(tokenHash);
-      if (!rec || !rec.data) throw new Error('الرابط غير صالح أو تم إلغاؤه');
-      const d = rec.data;
-      if (String(d.email || '').trim().toLowerCase() !== normalizedEmail) throw new Error('الرابط غير صالح لهذا الإيميل');
-      if (d.used) throw new Error('الرابط تم استخدامه بالفعل');
-      const expMs = new Date(d.expires_at || 0).getTime();
-      if (!expMs || expMs < Date.now()) throw new Error('انتهت صلاحية الرابط. اطلب رسالة جديدة.');
-      return { ok: true, email: normalizedEmail, expiresAt: d.expires_at || '' };
-    },
-    async confirmPasswordReset(email, token, newPassword) {
-      const normalizedEmail = String(email || '').trim().toLowerCase();
-      const rawToken = String(token || '').trim();
-      this._validateNewPassword(newPassword);
-      const tokenHash = await this._sha256(rawToken);
-      const rec = await this._fetchResetToken(tokenHash);
-      if (!rec || !rec.data) throw new Error('الرابط غير صالح أو منتهي');
-      const d = rec.data;
-      if (String(d.email || '').trim().toLowerCase() !== normalizedEmail) throw new Error('الرابط غير صالح لهذا الإيميل');
-      if (d.used) throw new Error('الرابط تم استخدامه بالفعل');
-      const expMs = new Date(d.expires_at || 0).getTime();
-      if (!expMs || expMs < Date.now()) throw new Error('انتهت صلاحية الرابط');
-      await this.changeCredentials(normalizedEmail, newPassword);
-      await this._markResetTokenUsed(tokenHash, rec.source);
+    async completePasswordRecovery(newPassword) {
+      const pwd = String(newPassword || '');
+      this._validateNewPassword(pwd);
+      if (!(await this._waitForClient())) throw authError('تعذر الاتصال بالسيرفر — جرّب تاني');
+      let sess = null;
+      try { sess = (await sb().auth.getSession()).data; } catch (e) {}
+      if (!sess || !sess.session) throw authError('رابط الاستعادة انتهى أو اتستخدم قبل كده. اطلب رابط جديد.');
+      const { error } = await sb().auth.updateUser({ password: pwd });
+      if (error) throw authError(error.message || 'تعذر حفظ كلمة السر الجديدة');
+      try { await sb().auth.signOut(); } catch (e) {}
+      try { sessionStorage.removeItem(KEYS.AUTH); } catch (e) {}
       return true;
     },
 

@@ -45,6 +45,8 @@ window.SBT_setImgSrc = function (el, url) {
     if (s == null) return '';
     return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
+  // قيمة نصية آمنة كـ argument جوه onclick="fn(...)" (أسماء فيها ' مثلاً)
+  function jsArg(v) { return escapeHtml(JSON.stringify(v == null ? '' : String(v))); }
 
   // رابط ثابت لكل منتج يمكن مشاركته وفتحه مباشرة من أي جهاز.
   function productUrl(productId) {
@@ -555,7 +557,7 @@ window.SBT_setImgSrc = function (el, url) {
       const id = c._docId || c.id;
       const hasImage = !!c.image;
       return `
-        <div class="cat-card ${hasImage ? 'has-image' : ''} ${activeCategory === id ? 'active' : ''}" onclick="filterByCategory('${escapeHtml(id)}')">
+        <div class="cat-card ${hasImage ? 'has-image' : ''} ${activeCategory === id ? 'active' : ''}" onclick="filterByCategory(${jsArg(id)})">
           ${hasImage
             ? `<img src="${escapeHtml(c.image)}" class="cat-image-thumb" alt="${escapeHtml('قسم ' + (c.name||''))}" loading="lazy" decoding="async">`
             : `<div class="cat-icon"><i class="fas ${escapeHtml(c.icon || 'fa-tag')}"></i></div>`}
@@ -571,7 +573,7 @@ window.SBT_setImgSrc = function (el, url) {
     const all = [{ id: '', name: 'الكل', icon: 'fa-grid-2' }, ...CATEGORIES];
     el.innerHTML = all.map(c => {
       const id = c._docId || c.id || '';
-      return `<button class="cat-chip ${activeCategory === id ? 'active' : ''}" onclick="filterByCategory('${escapeHtml(id)}')">
+      return `<button class="cat-chip ${activeCategory === id ? 'active' : ''}" onclick="filterByCategory(${jsArg(id)})">
         <i class="fas ${escapeHtml(c.icon || 'fa-grid-2')}"></i> ${escapeHtml(c.name || 'الكل')}
       </button>`;
     }).join('');
@@ -678,11 +680,11 @@ window.SBT_setImgSrc = function (el, url) {
       if (isSoldOut) badges.push(`<span class="product-badge sold-out-badge"><i class="fas fa-circle-xmark"></i> نفدت الكمية</span>`);
 
       return `
-        <article class="product-card ${isSoldOut ? 'sold-out' : ''}" data-prod-id="${escapeHtml(id)}" onclick="openProductDetail('${escapeHtml(id)}')">
+        <article class="product-card ${isSoldOut ? 'sold-out' : ''}" data-prod-id="${escapeHtml(id)}" onclick="openProductDetail(${jsArg(id)})">
           <div class="product-image-wrap">
             ${mainImg ? `<img id="prodImg-${escapeHtml(id)}" src="${escapeHtml(mainImg)}" alt="${escapeHtml((p.name||'') + (cat ? ' — ' + cat.name : ''))}" width="600" height="600" loading="lazy" decoding="async">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--brand-light);font-size:3rem;"><i class="fas fa-image"></i></div>`}
             <div class="product-badges">${badges.join('')}</div>
-            <div class="product-fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${escapeHtml(id)}')"><i class="fas fa-heart"></i></div>
+            <div class="product-fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite(${jsArg(id)})"><i class="fas fa-heart"></i></div>
           </div>
           <div class="product-body">
             ${cat ? `<div class="product-cat">${escapeHtml(cat.name)}</div>` : ''}
@@ -690,7 +692,7 @@ window.SBT_setImgSrc = function (el, url) {
             ${p.rating ? `<div class="product-rating"><span class="stars">${'★'.repeat(Math.round(p.rating))}${'☆'.repeat(5-Math.round(p.rating))}</span> <span>${p.rating} (${p.reviews_count||0})</span></div>` : ''}
             ${hasVariants ? `
               <div class="color-row" style="margin: 4px 0 6px;" onclick="event.stopPropagation();">
-                ${p.variants.slice(0, 6).map((v, i) => `<div class="color-swatch ${i === mainIdx ? 'selected' : ''}" style="background:${escapeHtml(v.color_hex||'#ccc')};width:20px;height:20px;" title="${escapeHtml(v.name)}" onclick="event.stopPropagation(); cardSelectColor('${escapeHtml(id)}', '${escapeHtml(v.name).replace(/'/g, '&#39;')}', this)"></div>`).join('')}
+                ${p.variants.slice(0, 6).map((v, i) => `<div class="color-swatch ${i === mainIdx ? 'selected' : ''}" style="background:${escapeHtml(v.color_hex||'#ccc')};width:20px;height:20px;" title="${escapeHtml(v.name)}" onclick="event.stopPropagation(); cardSelectColor(${jsArg(id)}, ${jsArg(v.name)}, this)"></div>`).join('')}
                 ${p.variants.length > 6 ? `<span style="font-size:0.74rem;color:var(--text-3);font-weight:700;">+${p.variants.length - 6}</span>` : ''}
               </div>` : ''}
             <div class="product-price-row">
@@ -699,13 +701,13 @@ window.SBT_setImgSrc = function (el, url) {
             </div>
           </div>
           <div class="product-actions">
-            <button class="btn btn-secondary" onclick="event.stopPropagation();openProductDetail('${escapeHtml(id)}')"><i class="fas fa-eye"></i> عرض</button>
-            <button class="btn btn-primary" onclick="event.stopPropagation();${hasVariants ? `openProductDetail('${escapeHtml(id)}')` : `addToCart('${escapeHtml(id)}')`}" ${isSoldOut ? 'disabled' : ''}>
+            <button class="btn btn-secondary" onclick="event.stopPropagation();openProductDetail(${jsArg(id)})"><i class="fas fa-eye"></i> عرض</button>
+            <button class="btn btn-primary" onclick="event.stopPropagation();${hasVariants ? `openProductDetail(${jsArg(id)})` : `addToCart(${jsArg(id)})`}" ${isSoldOut ? 'disabled' : ''}>
               <i class="fas ${mto ? 'fa-hand-sparkles' : isSoldOut ? 'fa-circle-xmark' : (hasVariants ? 'fa-eye' : 'fa-cart-plus')}"></i>
               ${isSoldOut ? 'نفدت الكمية' : (mto ? 'احجز' : (hasVariants ? 'اختر' : 'أضف'))}
             </button>
           </div>
-          <a class="product-direct-link" href="${escapeHtml(productUrl(id))}" onclick="event.stopPropagation();openProductDetail('${escapeHtml(id)}');return false;" aria-label="فتح رابط ${escapeHtml(p.name || 'المنتج')}">
+          <a class="product-direct-link" href="${escapeHtml(productUrl(id))}" onclick="event.stopPropagation();openProductDetail(${jsArg(id)});return false;" aria-label="فتح رابط ${escapeHtml(p.name || 'المنتج')}">
             <i class="fas fa-link"></i> رابط المنتج
           </a>
         </article>`;
@@ -1045,9 +1047,9 @@ window.SBT_setImgSrc = function (el, url) {
     if (total > _pdReviewsPageSize) {
       if (shown < total) {
         const remaining = total - shown;
-        toggleBtn = `<div style="text-align:center;margin-top:14px;"><button class="btn btn-secondary btn-sm" onclick="showMoreProductReviews('${escapeHtml(productId)}')"><i class="fas fa-chevron-down"></i> عرض المزيد من الآراء (+${remaining})</button></div>`;
+        toggleBtn = `<div style="text-align:center;margin-top:14px;"><button class="btn btn-secondary btn-sm" onclick="showMoreProductReviews(${jsArg(productId)})"><i class="fas fa-chevron-down"></i> عرض المزيد من الآراء (+${remaining})</button></div>`;
       } else {
-        toggleBtn = `<div style="text-align:center;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="showLessProductReviews('${escapeHtml(productId)}')"><i class="fas fa-chevron-up"></i> إخفاء</button></div>`;
+        toggleBtn = `<div style="text-align:center;margin-top:14px;"><button class="btn btn-ghost btn-sm" onclick="showLessProductReviews(${jsArg(productId)})"><i class="fas fa-chevron-up"></i> إخفاء</button></div>`;
       }
     }
 
@@ -1148,7 +1150,7 @@ window.SBT_setImgSrc = function (el, url) {
           return `<div class="color-swatch ${sel ? 'selected' : ''} ${out ? 'out-of-stock' : ''}"
             style="background:${escapeHtml(v.color_hex || '#cccccc')};"
             title="${escapeHtml(v.name)}${out ? ' (نفدت)' : ''}"
-            onclick="qvSelectColor('${escapeHtml(v.name).replace(/'/g, '&#39;')}')"></div>`;
+            onclick="qvSelectColor(${jsArg(v.name)})"></div>`;
         }).join('')}
         ${_qvSelectedColor ? `<span class="color-name-display">${escapeHtml(_qvSelectedColor)}</span>` : ''}
       </div>` : '';
@@ -1156,7 +1158,7 @@ window.SBT_setImgSrc = function (el, url) {
     const galleryThumbsHtml = allImages.length > 1 ? `
       <div class="product-gallery-thumbs">
         ${allImages.map((u, i) => `
-          <div class="product-gallery-thumb ${currentImg === u ? 'active' : ''}" onclick="qvSelectImage('${escapeHtml(u)}')">
+          <div class="product-gallery-thumb ${currentImg === u ? 'active' : ''}" onclick="qvSelectImage(${jsArg(u)})">
             <img src="${escapeHtml(u)}" alt="${escapeHtml((p.name || 'صورة الجهاز') + ' — صورة ' + (i + 1))}" loading="lazy" decoding="async">
           </div>
         `).join('')}
@@ -1216,7 +1218,7 @@ window.SBT_setImgSrc = function (el, url) {
 
           <div class="product-share-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:10px 12px;background:rgba(var(--brand-rgb, 18,40,79), 0.05);border:1px solid rgba(var(--brand-rgb, 18,40,79), 0.12);border-radius:12px;">
             <a class="btn btn-secondary btn-sm" href="${escapeHtml(directLink)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-arrow-up-right-from-square"></i> فتح رابط المنتج</a>
-            <button class="btn btn-ghost btn-sm" onclick="copyProductLink('${escapeHtml(_qvProductId)}')"><i class="fas fa-copy"></i> نسخ الرابط</button>
+            <button class="btn btn-ghost btn-sm" onclick="copyProductLink(${jsArg(_qvProductId)})"><i class="fas fa-copy"></i> نسخ الرابط</button>
           </div>
 
           <!--  قسم عرض آراء العملاء للمنتج فقط — الكتابة من صفحة تتبع الأوردر -->
@@ -1423,13 +1425,13 @@ window.SBT_setImgSrc = function (el, url) {
             <div class="cart-item-name">${escapeHtml(p.name||'')}${it.color ? ' · '+escapeHtml(it.color) : ''}${it.made_to_order ? ' <span style="background:rgba(var(--accent-rgb, 15,155,168), 0.18);color:var(--brand-dark);padding:1px 6px;border-radius:6px;font-size:0.7rem;font-weight:800;">بالحجز</span>' : ''}</div>
             <div class="cart-item-price">${fmtMoney(eff)} × ${it.qty} = ${fmtMoney(eff*it.qty)}</div>
             <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
-              <button class="qty-btn" style="width:28px;height:28px;font-size:0.86rem;" onclick="changeCartQty('${escapeHtml(it.key)}',-1)">−</button>
+              <button class="qty-btn" style="width:28px;height:28px;font-size:0.86rem;" onclick="changeCartQty(${jsArg(it.key)},-1)">−</button>
               <span style="font-weight:900;min-width:24px;text-align:center;">${it.qty}</span>
-              <button class="qty-btn" style="width:28px;height:28px;font-size:0.86rem;" onclick="changeCartQty('${escapeHtml(it.key)}',1)">+</button>
+              <button class="qty-btn" style="width:28px;height:28px;font-size:0.86rem;" onclick="changeCartQty(${jsArg(it.key)},1)">+</button>
             </div>
           </div>
           <div class="cart-item-actions">
-            <button class="cart-item-remove" onclick="removeFromCart('${escapeHtml(it.key)}')"><i class="fas fa-trash"></i></button>
+            <button class="cart-item-remove" onclick="removeFromCart(${jsArg(it.key)})"><i class="fas fa-trash"></i></button>
           </div>
         </div>`;
     }).join('');
@@ -1493,7 +1495,7 @@ window.SBT_setImgSrc = function (el, url) {
           const id = p._docId || p.id;
           const eff = effectivePrice(p);
           const img = mainProductImage(p);
-          return `<article class="product-card" onclick="closeModal('favModal');openProductDetail('${escapeHtml(id)}')">
+          return `<article class="product-card" onclick="closeModal('favModal');openProductDetail(${jsArg(id)})">
             <div class="product-image-wrap" style="aspect-ratio:1/1;">
               ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.name||'')}" loading="lazy" decoding="async">` : ''}
             </div>
@@ -1919,13 +1921,13 @@ window.SBT_setImgSrc = function (el, url) {
     const nums = getVodafoneNumbers();
     const numsHtml = nums.length === 0
       ? `<div style="color:#b45309;font-size:0.85rem;padding:6px 0;">⚠️ لم يتم إضافة أرقام فودافون كاش بعد. تواصل مع المتجر مباشرة.</div>`
-      : nums.map(n => `<div class="pay-num-item"><span>${escapeHtml(n)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,'${escapeHtml(n)}')">📋 نسخ</button></div>`).join('');
+      : nums.map(n => `<div class="pay-num-item"><span>${escapeHtml(n)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,${jsArg(n)})">📋 نسخ</button></div>`).join('');
     qsa('[data-voda-list]').forEach(el => el.innerHTML = numsHtml);
 
     const insta = getInstapayInfo();
     let instaHtml = '';
     if (insta.handle) {
-      instaHtml += `<div class="pay-num-item"><span>${escapeHtml(insta.handle)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,'${escapeHtml(insta.handle)}')">📋 نسخ</button></div>`;
+      instaHtml += `<div class="pay-num-item"><span>${escapeHtml(insta.handle)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,${jsArg(insta.handle)})">📋 نسخ</button></div>`;
     }
     if (insta.link) {
       instaHtml += `<div style="margin-top:8px;"><a href="${escapeHtml(insta.link)}" target="_blank" style="color:var(--brand-dark);font-weight:800;text-decoration:underline;"><i class="fas fa-external-link-alt"></i> ادفع عبر InstaPay</a></div>`;
@@ -2264,11 +2266,11 @@ window.SBT_setImgSrc = function (el, url) {
     if (order.payment_channel === 'vodafone') {
       const nums = getVodafoneNumbers();
       infoHtml = nums.length
-        ? nums.map(n => `<div class="pay-num-item"><span>${escapeHtml(n)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,'${escapeHtml(n)}')">📋 نسخ</button></div>`).join('')
+        ? nums.map(n => `<div class="pay-num-item"><span>${escapeHtml(n)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,${jsArg(n)})">📋 نسخ</button></div>`).join('')
         : '<div style="color:#b45309;">لم تتم إضافة أرقام فودافون كاش بعد.</div>';
     } else {
       const insta = getInstapayInfo();
-      infoHtml = (insta.handle ? `<div class="pay-num-item"><span>${escapeHtml(insta.handle)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,'${escapeHtml(insta.handle)}')">📋 نسخ</button></div>` : '') +
+      infoHtml = (insta.handle ? `<div class="pay-num-item"><span>${escapeHtml(insta.handle)}</span><button type="button" class="pay-num-copy" onclick="copyPay(event,${jsArg(insta.handle)})">📋 نسخ</button></div>` : '') +
                  (insta.link ? `<div style="margin-top:8px;"><a href="${escapeHtml(insta.link)}" target="_blank" style="color:var(--brand-dark);font-weight:800;text-decoration:underline;"><i class="fas fa-external-link-alt"></i> ادفع عبر InstaPay</a></div>` : '');
     }
     box.innerHTML = `

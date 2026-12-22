@@ -144,13 +144,13 @@
 
     <div id="connStatus" class="alert alert-error hidden"></div>
 
-    <div class="form-group">
-      <label class="form-label">الإيميل</label>
+    <div class="form-group" id="emailGroup">
+      <label class="form-label" for="email">الإيميل</label>
       <input type="email" id="email" class="form-input" placeholder="admin@example.com" autocomplete="email">
     </div>
 
-    <div class="form-group">
-      <label class="form-label">كلمة السر</label>
+    <div class="form-group" id="passwordGroup">
+      <label class="form-label" for="password">كلمة السر</label>
       <div class="pwd-wrap">
         <input type="password" id="password" class="form-input" placeholder="••••••" autocomplete="current-password">
         <button class="pwd-toggle" type="button" onclick="togglePwd()">
@@ -159,15 +159,32 @@
       </div>
     </div>
 
+    <!-- بيظهر لما الأدمن يفتح رابط "نسيت كلمة السر" اللي وصله على الإيميل -->
+    <div id="recoveryBox" class="hidden">
+      <div class="form-group">
+        <label class="form-label" for="newPassword">كلمة السر الجديدة</label>
+        <input type="password" id="newPassword" class="form-input" placeholder="8 حروف على الأقل، فيها حروف وأرقام" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="newPassword2">اكتبها تاني للتأكيد</label>
+        <input type="password" id="newPassword2" class="form-input" placeholder="••••••••" autocomplete="new-password">
+      </div>
+    </div>
+
     <div id="errBox" class="alert alert-error hidden"></div>
     <div id="okBox"  class="alert alert-success hidden"></div>
+
+    <button class="btn-login hidden" id="btnSetPwd" type="button" onclick="saveNewPassword()">
+      <i class="fas fa-key"></i>
+      حفظ كلمة السر الجديدة
+    </button>
 
     <button class="btn-login" id="btnLogin" onclick="doLogin()">
       <i class="fas fa-right-to-bracket"></i>
       دخول
     </button>
 
-    <div style="text-align:center; margin-top:18px; position:relative; z-index:1;">
+    <div id="forgotWrap" style="text-align:center; margin-top:18px; position:relative; z-index:1;">
       <a href="#" id="forgotLink" onclick="forgotPassword(event)" style="color:var(--navy-2, #1C3766); font-size:0.92rem; text-decoration:none; font-weight:700;">
         <i class="fas fa-key"></i> نسيت كلمة السر؟
       </a>
@@ -182,9 +199,9 @@
 </div>
 
 
-<script defer src="js/supabase-init-v7.js?v=fbeb86a1ba"></script>
+<script defer src="js/supabase-init-v7.js?v=3524bcbc6e"></script>
 <script defer src="js/data.js?v=2b303c1e47"></script>
-<script defer src="js/store.js?v=8ef0ee6bc4"></script>
+<script defer src="js/store.js?v=97efb84c1d"></script>
 
 <script>
 function togglePwd() {
@@ -236,23 +253,61 @@ async function doLogin() {
   }
 }
 
+let _resetBusy = false;
 async function forgotPassword(ev) {
   ev.preventDefault();
+  if (_resetBusy) return;
   const email = document.getElementById('email').value.trim();
-  if (!email) { showErr('اكتب الإيميل الأول'); return; }
+  if (!email) { showErr('اكتب الإيميل الأول، وبعدين دوس "نسيت كلمة السر"'); return; }
+  _resetBusy = true;
   try {
-    if (window.NanoStore && typeof window.NanoStore.requestPasswordReset === 'function') {
-      const r = await window.NanoStore.requestPasswordReset(email);
-      if (r && r.ok) {
-        showOk('تم إرسال رابط إعادة تعيين كلمة السر — راجع الإيميل');
-      } else {
-        showErr((r && r.error) || 'الإيميل ده مش مسجل كأدمن');
-      }
-    }
+    if (!window.NanoStore || typeof window.NanoStore.requestPasswordReset !== 'function') throw new Error('');
+    await window.NanoStore.requestPasswordReset(email);
+    // نفس الرسالة سواء الإيميل أدمن أو لأ (مانكشفش مين أدمن)
+    showOk('لو الإيميل ده مسجل كأدمن، هيوصلك رابط لتغيير كلمة السر خلال دقايق. راجع الـ Inbox والـ Spam.');
   } catch (err) {
     console.error(err);
     showErr((err && (err.message_ar || err.message)) || 'حصلت مشكلة — جرّب تاني');
+  } finally {
+    setTimeout(() => { _resetBusy = false; }, 30000);
   }
+}
+
+// ===== رابط الاستعادة: Supabase بيرجّع الأدمن هنا ومعاه #...type=recovery =====
+const _hashParams = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+const RECOVERY_MODE = _hashParams.get('type') === 'recovery';
+const RECOVERY_ERROR = _hashParams.get('error_code') || _hashParams.get('error');
+function setRecoveryMode(on) {
+  ['emailGroup', 'passwordGroup', 'btnLogin', 'forgotWrap'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.toggle('hidden', on);
+  });
+  ['recoveryBox', 'btnSetPwd'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on);
+  });
+}
+async function saveNewPassword() {
+  const p1 = document.getElementById('newPassword').value;
+  const p2 = document.getElementById('newPassword2').value;
+  if (p1 !== p2) { showErr('كلمتين السر مش زي بعض'); return; }
+  const btn = document.getElementById('btnSetPwd');
+  btn.disabled = true;
+  try {
+    await window.NanoStore.completePasswordRecovery(p1);
+    setRecoveryMode(false);
+    showOk('تم تغيير كلمة السر ✓ — سجّل دخول بيها دلوقتي');
+  } catch (err) {
+    if (!(err && err.message_ar)) console.error(err);
+    showErr((err && (err.message_ar || err.message)) || 'تعذر حفظ كلمة السر — جرّب تاني');
+  } finally {
+    btn.disabled = false;
+  }
+}
+if (RECOVERY_MODE) {
+  setRecoveryMode(true);
+  showOk('اكتب كلمة السر الجديدة لحسابك.');
+} else if (RECOVERY_ERROR) {
+  history.replaceState(null, '', location.pathname);
+  showErr('رابط تغيير كلمة السر انتهى أو اتستخدم قبل كده. اكتب الإيميل ودوس "نسيت كلمة السر" تاني.');
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -269,7 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await new Promise(r => setTimeout(r, 200));
     tries++;
   }
-  if (window.NanoStore && window.NanoStore.isLoggedIn && window.NanoStore.isLoggedIn()) {
+  if (!RECOVERY_MODE && window.NanoStore && window.NanoStore.isLoggedIn && window.NanoStore.isLoggedIn()) {
     location.href = 'admin.html';
   }
 });

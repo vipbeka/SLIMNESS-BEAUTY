@@ -17,6 +17,9 @@
     if (s == null) return '';
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  // قيمة نصية آمنة كـ argument جوه onclick="fn(...)" — المتصفح بيفك الـ entities قبل ما الـ JS يشتغل،
+  // فـ escapeHtml لوحده مش كفاية جوه '...'. هنا بنعمل JSON string وبعدين escape للـ attribute.
+  function jsArg(v) { return escapeHtml(JSON.stringify(v == null ? '' : String(v))); }
   function toast(msg, type='success') {
     const t = $('toastEl'); if (!t) return;
     $('toastText').textContent = msg;
@@ -350,7 +353,7 @@
       wrap.innerHTML = `<table class="table">
         <thead><tr><th>رقم الطلب</th><th>الاسم</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead>
         <tbody>${recent.map(o => `
-          <tr style="cursor:pointer;" onclick="openOrderDetail('${escapeHtml(o.order_number)}')">
+          <tr style="cursor:pointer;" onclick="openOrderDetail(${jsArg(o.order_number)})">
             <td><b>${escapeHtml(o.order_number||'')}</b></td>
             <td>${escapeHtml(o.full_name||'')}</td>
             <td>${fmtMoney(o.total_amount||o.total||0)}</td>
@@ -433,7 +436,7 @@
       const id = p._docId || p.id;
       const eff = (Number(p.discount_percent)||0) > 0 ? Math.round((Number(p.price)||0) * (1 - Number(p.discount_percent)/100)) : Number(p.price)||0;
       const img = p.image_url || (Array.isArray(p.variants) && p.variants[0] && p.variants[0].image_url) || '';
-      return `<div onclick="editProduct('${escapeHtml(id)}')" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:0.2s;" onmouseover="this.style.background='rgba(var(--accent-rgb, 15,155,168), 0.06)'" onmouseout="this.style.background=''">
+      return `<div onclick="editProduct(${jsArg(id)})" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:0.2s;" onmouseover="this.style.background='rgba(var(--accent-rgb, 15,155,168), 0.06)'" onmouseout="this.style.background=''">
         ${img ? `<img src="${escapeHtml(img)}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;">` : `<div style="width:42px;height:42px;background:rgba(var(--accent-rgb, 15,155,168), 0.14);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--brand-dark);"><i class="fas fa-bag-shopping"></i></div>`}
         <div style="flex:1;min-width:0;">
           <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
@@ -561,10 +564,10 @@
           <td style="font-size:0.82rem;color:var(--text-3);">${fmtDate(o.created_at)}</td>
           <td>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" onclick="openStatusQuick('${escapeHtml(o._docId||o.order_number)}')" title="تحديث الحالة"><i class="fas fa-pen-to-square"></i></button>
-              <button class="btn btn-ghost btn-sm" onclick="openOrderDetail('${escapeHtml(o.order_number)}')" title="تفاصيل"><i class="fas fa-eye"></i></button>
-              <button class="btn btn-ghost btn-sm" onclick="openInvoice('${escapeHtml(o._docId||o.order_number)}')" title="فاتورة"><i class="fas fa-file-invoice"></i></button>
-              <button class="btn btn-danger btn-sm" onclick="deleteOrderConfirm('${escapeHtml(o._docId||o.order_number)}')" title="حذف"><i class="fas fa-trash"></i></button>
+              <button class="btn btn-primary btn-sm" onclick="openStatusQuick(${jsArg(o._docId||o.order_number)})" title="تحديث الحالة"><i class="fas fa-pen-to-square"></i></button>
+              <button class="btn btn-ghost btn-sm" onclick="openOrderDetail(${jsArg(o.order_number)})" title="تفاصيل"><i class="fas fa-eye"></i></button>
+              <button class="btn btn-ghost btn-sm" onclick="openInvoice(${jsArg(o._docId||o.order_number)})" title="فاتورة"><i class="fas fa-file-invoice"></i></button>
+              <button class="btn btn-danger btn-sm" onclick="deleteOrderConfirm(${jsArg(o._docId||o.order_number)})" title="حذف"><i class="fas fa-trash"></i></button>
             </div>
           </td>
         </tr>`;
@@ -697,7 +700,7 @@
           <td style="font-size:0.78rem;color:var(--text-3);">${fmtDate(c.firstOrder)}</td>
           <td style="font-size:0.78rem;color:var(--text-3);">${fmtDate(c.lastOrder)}</td>
           <td>
-            <button class="btn btn-primary btn-sm" onclick="openCustomerDetail('${escapeHtml(c.key)}')" title="تفاصيل"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-primary btn-sm" onclick="openCustomerDetail(${jsArg(c.key)})" title="تفاصيل"><i class="fas fa-eye"></i></button>
           </td>
         </tr>`;
       }).join('')}</tbody>
@@ -773,7 +776,7 @@
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge badge-${escapeHtml(o.shipping_status||'pending')}">${labelStatus(o.shipping_status)}</span>
               <strong style="color:#059669;">${fmtMoney(o.total_amount||o.total||0)}</strong>
-              <button class="btn btn-ghost btn-sm" onclick="closeModal('orderModal');openOrderDetail('${escapeHtml(o.order_number)}')"><i class="fas fa-eye"></i></button>
+              <button class="btn btn-ghost btn-sm" onclick="closeModal('orderModal');openOrderDetail(${jsArg(o.order_number)})"><i class="fas fa-eye"></i></button>
             </div>
           </div>
         `).join('')}
@@ -851,16 +854,16 @@
     if (status === 'approved') {
       statusBlock = `<div class="screenshot-status approved"><i class="fas fa-circle-check"></i> تم قبول صورة الإيصال — الطلب مدفوع ✅ ${o.screenshot_reviewed_at ? '· '+fmtDate(o.screenshot_reviewed_at) : ''}</div>`;
       actionsBlock = `
-        <button class="btn btn-ghost btn-sm" onclick="rejectScreenshot('${escapeHtml(docId)}')"><i class="fas fa-rotate-left"></i> إلغاء القبول (رفض)</button>`;
+        <button class="btn btn-ghost btn-sm" onclick="rejectScreenshot(${jsArg(docId)})"><i class="fas fa-rotate-left"></i> إلغاء القبول (رفض)</button>`;
     } else if (status === 'rejected') {
       statusBlock = `<div class="screenshot-status rejected"><i class="fas fa-circle-xmark"></i> تم رفض صورة الإيصال — الأوردر ملغي ❌ ${o.screenshot_reviewed_at ? '· '+fmtDate(o.screenshot_reviewed_at) : ''}</div>`;
       actionsBlock = `
-        <button class="btn btn-primary btn-sm" onclick="approveScreenshot('${escapeHtml(docId)}')"><i class="fas fa-check"></i> قبول بدل الرفض</button>`;
+        <button class="btn btn-primary btn-sm" onclick="approveScreenshot(${jsArg(docId)})"><i class="fas fa-check"></i> قبول بدل الرفض</button>`;
     } else {
       statusBlock = `<div class="screenshot-status pending"><i class="fas fa-hourglass-half"></i> بانتظار المراجعة — راجع صورة الإيصال تحت${uploadedAt ? ' · اترفعت: '+uploadedAt : ''}</div>`;
       actionsBlock = `
-        <button class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;" onclick="approveScreenshot('${escapeHtml(docId)}')"><i class="fas fa-circle-check"></i> قبول الإيصال (الطلب يتحول لمدفوع)</button>
-        <button class="btn btn-danger btn-sm" onclick="rejectScreenshot('${escapeHtml(docId)}')"><i class="fas fa-circle-xmark"></i> رفض الإيصال (الطلب يتحول لملغي)</button>`;
+        <button class="btn btn-primary btn-sm" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;" onclick="approveScreenshot(${jsArg(docId)})"><i class="fas fa-circle-check"></i> قبول الإيصال (الطلب يتحول لمدفوع)</button>
+        <button class="btn btn-danger btn-sm" onclick="rejectScreenshot(${jsArg(docId)})"><i class="fas fa-circle-xmark"></i> رفض الإيصال (الطلب يتحول لملغي)</button>`;
     }
 
     return `
@@ -1010,12 +1013,12 @@
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
-        <button class="btn btn-primary" onclick="updateOrderModal('${escapeHtml(o._docId||o.order_number)}')"><i class="fas fa-save"></i> حفظ التحديث</button>
-        <button class="btn btn-secondary" onclick="openInvoice('${escapeHtml(o._docId||o.order_number)}')"><i class="fas fa-file-invoice"></i> الفاتورة</button>
-        <button class="btn btn-ghost" onclick="printOrderInvoiceById('${escapeHtml(o._docId||o.order_number)}')"><i class="fas fa-print"></i> طباعة الفاتورة</button>
+        <button class="btn btn-primary" onclick="updateOrderModal(${jsArg(o._docId||o.order_number)})"><i class="fas fa-save"></i> حفظ التحديث</button>
+        <button class="btn btn-secondary" onclick="openInvoice(${jsArg(o._docId||o.order_number)})"><i class="fas fa-file-invoice"></i> الفاتورة</button>
+        <button class="btn btn-ghost" onclick="printOrderInvoiceById(${jsArg(o._docId||o.order_number)})"><i class="fas fa-print"></i> طباعة الفاتورة</button>
         ${wa ? `<a href="${wa}" target="_blank" class="btn btn-success" style="background:#25D366;"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}
-        <button class="btn btn-primary" onclick="copyCustomerConfirmation('${escapeHtml(o.order_number)}')"><i class="fab fa-whatsapp"></i> نسخ رسالة التأكيد</button>
-        <button class="btn btn-danger" onclick="deleteOrderConfirm('${escapeHtml(o._docId||o.order_number)}')"><i class="fas fa-trash"></i> حذف الطلب</button>
+        <button class="btn btn-primary" onclick="copyCustomerConfirmation(${jsArg(o.order_number)})"><i class="fab fa-whatsapp"></i> نسخ رسالة التأكيد</button>
+        <button class="btn btn-danger" onclick="deleteOrderConfirm(${jsArg(o._docId||o.order_number)})"><i class="fas fa-trash"></i> حذف الطلب</button>
       </div>`;
     openModal('orderModal');
   };
@@ -1093,7 +1096,7 @@
         </select>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="quickUpdate('${escapeHtml(id)}')"><i class="fas fa-save"></i> حفظ</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="quickUpdate(${jsArg(id)})"><i class="fas fa-save"></i> حفظ</button>
         <button class="btn btn-ghost" onclick="closeModal('statusQuickModal')">إلغاء</button>
       </div>`;
     openModal('statusQuickModal');
@@ -1255,10 +1258,10 @@
         const stClass = r.status === 'pending' ? 'badge-pending' : r.status === 'approved' ? 'badge-processing' : r.status === 'rejected' ? 'badge-cancelled' : 'badge-delivered';
         const imgs = Array.isArray(r.product_images) ? r.product_images : [];
         const imagesCell = imgs.length
-          ? `<div style="display:flex;gap:4px;">${imgs.slice(0,3).map(u => `<img src="${escapeHtml(u)}" onclick="openReturnImageLightbox('${escapeHtml(u)}')" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:2px solid var(--bambi-strong);cursor:pointer;" alt="">`).join('')}${imgs.length > 3 ? `<span style="font-size:0.74rem;color:var(--text-3);align-self:center;font-weight:800;">+${imgs.length-3}</span>` : ''}</div>`
+          ? `<div style="display:flex;gap:4px;">${imgs.slice(0,3).map(u => `<img src="${escapeHtml(u)}" onclick="openReturnImageLightbox(${jsArg(u)})" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:2px solid var(--bambi-strong);cursor:pointer;" alt="">`).join('')}${imgs.length > 3 ? `<span style="font-size:0.74rem;color:var(--text-3);align-self:center;font-weight:800;">+${imgs.length-3}</span>` : ''}</div>`
           : '<span style="color:var(--text-3);font-size:0.82rem;">—</span>';
         return `<tr>
-          <td><strong style="color:var(--bambi-strong);cursor:pointer;text-decoration:underline;" onclick="openReturnDetail('${escapeHtml(r._docId||r.id)}')">#${escapeHtml(r.order_number||'-')}</strong></td>
+          <td><strong style="color:var(--bambi-strong);cursor:pointer;text-decoration:underline;" onclick="openReturnDetail(${jsArg(r._docId||r.id)})">#${escapeHtml(r.order_number||'-')}</strong></td>
           <td>${escapeHtml(r.customer_name||'-')}</td>
           <td><a href="tel:${escapeHtml(r.customer_phone||'')}" class="phone-pill"><i class="fas fa-phone"></i> ${escapeHtml(r.customer_phone||'-')}</a></td>
           <td style="max-width:240px;"><div style="max-height:60px;overflow:auto;font-size:0.85rem;">${escapeHtml(r.reason||'-')}</div></td>
@@ -1266,13 +1269,13 @@
           <td><span class="badge ${stClass}">${STATUS_LABELS[r.status]||r.status}</span></td>
           <td>${fmtDate(r.created_at)}</td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="openReturnDetail('${escapeHtml(r._docId||r.id)}')" title="تفاصيل"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-ghost btn-sm" onclick="openReturnDetail(${jsArg(r._docId||r.id)})" title="تفاصيل"><i class="fas fa-eye"></i></button>
             ${r.status === 'pending' ? `
-              <button class="btn btn-success btn-sm" onclick="approveReturn('${escapeHtml(r._docId||r.id)}')" title="موافقة"><i class="fas fa-check"></i></button>
-              <button class="btn btn-danger btn-sm" onclick="rejectReturn('${escapeHtml(r._docId||r.id)}')" title="رفض"><i class="fas fa-times"></i></button>
+              <button class="btn btn-success btn-sm" onclick="approveReturn(${jsArg(r._docId||r.id)})" title="موافقة"><i class="fas fa-check"></i></button>
+              <button class="btn btn-danger btn-sm" onclick="rejectReturn(${jsArg(r._docId||r.id)})" title="رفض"><i class="fas fa-times"></i></button>
             ` : ''}
-            ${r.status === 'approved' ? `<button class="btn btn-primary btn-sm" onclick="completeReturn('${escapeHtml(r._docId||r.id)}','${escapeHtml(r.order_number)}')" title="إتمام الاسترجاع"><i class="fas fa-circle-check"></i></button>` : ''}
-            <button class="btn btn-danger btn-sm" onclick="deleteReturnAdmin('${escapeHtml(r._docId||r.id)}')" title="حذف"><i class="fas fa-trash"></i></button>
+            ${r.status === 'approved' ? `<button class="btn btn-primary btn-sm" onclick="completeReturn(${jsArg(r._docId||r.id)},${jsArg(r.order_number)})" title="إتمام الاسترجاع"><i class="fas fa-circle-check"></i></button>` : ''}
+            <button class="btn btn-danger btn-sm" onclick="deleteReturnAdmin(${jsArg(r._docId||r.id)})" title="حذف"><i class="fas fa-trash"></i></button>
           </td>
         </tr>`;
       }).join('')}</tbody>
@@ -1312,7 +1315,7 @@
         <h3 style="margin-top:0;color:var(--bambi-strong);"><i class="fas fa-camera"></i> صور المنتج المرفقة (${imgs.length})</h3>
         <p style="color:var(--text-2);font-size:0.86rem;margin-bottom:10px;">اضغط على الصورة لتكبيرها</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;">
-          ${imgs.map(u => `<div style="aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:2px solid var(--bambi-strong);cursor:pointer;background:#fff;" onclick="openReturnImageLightbox('${escapeHtml(u)}')"><img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" alt=""></div>`).join('')}
+          ${imgs.map(u => `<div style="aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:2px solid var(--bambi-strong);cursor:pointer;background:#fff;" onclick="openReturnImageLightbox(${jsArg(u)})"><img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" alt=""></div>`).join('')}
         </div>
       </div>` : '<div class="form-card" style="margin-bottom:14px;text-align:center;color:var(--text-3);"><i class="fas fa-image-portrait" style="font-size:2rem;margin-bottom:8px;color:var(--text-muted);"></i><p>العميل لم ترفع أي صور</p></div>'}
 
@@ -1343,10 +1346,10 @@
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;">
         ${r.status === 'pending' ? `
-          <button class="btn btn-success" onclick="approveReturn('${escapeHtml(r._docId||r.id)}');closeModal('returnDetailModal');"><i class="fas fa-check"></i> موافقة على الاسترجاع</button>
-          <button class="btn btn-danger" onclick="rejectReturn('${escapeHtml(r._docId||r.id)}');closeModal('returnDetailModal');"><i class="fas fa-times"></i> رفض</button>
+          <button class="btn btn-success" onclick="approveReturn(${jsArg(r._docId||r.id)});closeModal('returnDetailModal');"><i class="fas fa-check"></i> موافقة على الاسترجاع</button>
+          <button class="btn btn-danger" onclick="rejectReturn(${jsArg(r._docId||r.id)});closeModal('returnDetailModal');"><i class="fas fa-times"></i> رفض</button>
         ` : ''}
-        ${r.status === 'approved' ? `<button class="btn btn-primary" onclick="completeReturn('${escapeHtml(r._docId||r.id)}','${escapeHtml(r.order_number)}');closeModal('returnDetailModal');"><i class="fas fa-circle-check"></i> إتمام الاسترجاع</button>` : ''}
+        ${r.status === 'approved' ? `<button class="btn btn-primary" onclick="completeReturn(${jsArg(r._docId||r.id)},${jsArg(r.order_number)});closeModal('returnDetailModal');"><i class="fas fa-circle-check"></i> إتمام الاسترجاع</button>` : ''}
         ${wa ? `<a href="${wa}" target="_blank" class="btn btn-success" style="background:#25D366;"><i class="fab fa-whatsapp"></i> تواصل واتساب</a>` : ''}
         <button class="btn btn-ghost" onclick="closeModal('returnDetailModal')">إغلاق</button>
       </div>
@@ -1442,12 +1445,12 @@
           ${stockHtml}
         </div>
         <div class="item-actions">
-          <button class="btn btn-ghost btn-sm" onclick="editProduct('${escapeHtml(id)}')" title="تعديل"><i class="fas fa-pen"></i></button>
-          <button class="btn btn-ghost btn-sm" onclick="duplicateProduct('${escapeHtml(id)}')" title="تكرار"><i class="fas fa-copy"></i></button>
+          <button class="btn btn-ghost btn-sm" onclick="editProduct(${jsArg(id)})" title="تعديل"><i class="fas fa-pen"></i></button>
+          <button class="btn btn-ghost btn-sm" onclick="duplicateProduct(${jsArg(id)})" title="تكرار"><i class="fas fa-copy"></i></button>
           ${p.active === false
-            ? `<button class="btn btn-success btn-sm" onclick="unhideProductAdmin('${escapeHtml(id)}')" title="إظهار"><i class="fas fa-eye"></i></button>`
-            : `<button class="btn btn-ghost btn-sm" onclick="hideProductAdmin('${escapeHtml(id)}')" title="إخفاء"><i class="fas fa-eye-slash"></i></button>`}
-          <button class="btn btn-danger btn-sm" onclick="deleteProductConfirm('${escapeHtml(id)}')" title="حذف"><i class="fas fa-trash"></i></button>
+            ? `<button class="btn btn-success btn-sm" onclick="unhideProductAdmin(${jsArg(id)})" title="إظهار"><i class="fas fa-eye"></i></button>`
+            : `<button class="btn btn-ghost btn-sm" onclick="hideProductAdmin(${jsArg(id)})" title="إخفاء"><i class="fas fa-eye-slash"></i></button>`}
+          <button class="btn btn-danger btn-sm" onclick="deleteProductConfirm(${jsArg(id)})" title="حذف"><i class="fas fa-trash"></i></button>
         </div>
       </div>`;
     }).join('');
@@ -1946,10 +1949,10 @@
     return `<div class="cat-row-with-image" data-cat-id="${escapeHtml(id)}" style="background:#fff;padding:10px;border:1px solid var(--border);border-radius:14px;">
       <label class="cat-row-img-preview" id="catImgPrev_${escapeHtml(id)}" title="صورة القسم">
         ${c.image ? `<img src="${escapeHtml(c.image)}">` : '<i class="fas fa-image"></i>'}
-        <input type="file" accept="image/*" onchange="handleCatImage('${escapeHtml(id)}', event)">
-        ${c.image ? `<button type="button" class="cat-row-img-clear" onclick="event.stopPropagation();clearCatImage('${escapeHtml(id)}')" title="حذف الصورة"><i class="fas fa-xmark"></i></button>` : ''}
+        <input type="file" accept="image/*" onchange="handleCatImage(${jsArg(id)}, event)">
+        ${c.image ? `<button type="button" class="cat-row-img-clear" onclick="event.stopPropagation();clearCatImage(${jsArg(id)})" title="حذف الصورة"><i class="fas fa-xmark"></i></button>` : ''}
       </label>
-      <button type="button" class="cat-icon-picker-btn" onclick="openCatIconPicker('${escapeHtml(id)}')" title="اختر أيقونة" data-field="icon-btn">
+      <button type="button" class="cat-icon-picker-btn" onclick="openCatIconPicker(${jsArg(id)})" title="اختر أيقونة" data-field="icon-btn">
         <i class="fas ${escapeHtml(currentIcon)}"></i>
       </button>
       <input type="hidden" data-field="icon" value="${escapeHtml(currentIcon)}">
@@ -1972,7 +1975,7 @@
       <h3 style="margin:0 0 14px;color:var(--bambi-deep);text-align:center;"><i class="fas fa-icons"></i> اختر أيقونة للقسم</h3>
       <div class="cat-icon-grid">
         ${CAT_ICONS.map(ic => `
-          <button type="button" class="cat-icon-pick ${ic.c === current ? 'active' : ''}" onclick="pickCatIcon('${catId}','${ic.c}')" title="${ic.label}">
+          <button type="button" class="cat-icon-pick ${ic.c === current ? 'active' : ''}" onclick="pickCatIcon(${jsArg(catId)},${jsArg(ic.c)})" title="${ic.label}">
             <i class="fas ${ic.c}"></i>
             <span>${ic.label}</span>
           </button>`).join('')}
@@ -2004,7 +2007,7 @@
       row.querySelector('[data-field="image"]').value = url;
       const prev = $('catImgPrev_' + catId);
       if (prev) {
-        prev.innerHTML = `<img src="${escapeHtml(url)}"><input type="file" accept="image/*" onchange="handleCatImage('${escapeHtml(catId)}', event)"><button type="button" class="cat-row-img-clear" onclick="event.stopPropagation();clearCatImage('${escapeHtml(catId)}')"><i class="fas fa-xmark"></i></button>`;
+        prev.innerHTML = `<img src="${escapeHtml(url)}"><input type="file" accept="image/*" onchange="handleCatImage(${jsArg(catId)}, event)"><button type="button" class="cat-row-img-clear" onclick="event.stopPropagation();clearCatImage(${jsArg(catId)})"><i class="fas fa-xmark"></i></button>`;
       }
       toast('تم رفع الصورة ');
     } catch (e) { toast(errMsg(e, 'فشل الرفع'), 'error'); }
@@ -2016,7 +2019,7 @@
     row.querySelector('[data-field="image"]').value = '';
     const prev = $('catImgPrev_' + catId);
     if (prev) {
-      prev.innerHTML = `<i class="fas fa-image"></i><input type="file" accept="image/*" onchange="handleCatImage('${escapeHtml(catId)}', event)">`;
+      prev.innerHTML = `<i class="fas fa-image"></i><input type="file" accept="image/*" onchange="handleCatImage(${jsArg(catId)}, event)">`;
     }
   };
   window.addCategoryRow = function() {
@@ -2074,7 +2077,7 @@
       const expired = c.expires_at && new Date(c.expires_at).getTime() < Date.now();
       const valueDisplay = c.type === 'percent' ? `${c.value}%` : `${(c.value||0).toLocaleString('ar-EG')} ج.م`;
       return `<div class="coupon-card ${inactive?'inactive':''} ${exhausted?'exhausted':''}">
-        <div class="cpn-code" onclick="copyCoupon('${escapeHtml(c.code)}')" title="اضغط للنسخ">${escapeHtml(c.code)}</div>
+        <div class="cpn-code" onclick="copyCoupon(${jsArg(c.code)})" title="اضغط للنسخ">${escapeHtml(c.code)}</div>
         <div class="cpn-value">${escapeHtml(valueDisplay)} خصم</div>
         <div class="cpn-meta">
           <span class="cpn-pill"><i class="fas fa-recycle"></i> ${c.used_count||0}/${c.max_uses||1}</span>
@@ -2082,9 +2085,9 @@
           ${c.expires_at ? `<span class="cpn-pill"><i class="fas fa-calendar"></i> ${expired?'انتهى':new Date(c.expires_at).toLocaleDateString('ar-EG')}</span>` : ''}
         </div>
         <div class="cpn-actions">
-          <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="copyCoupon('${escapeHtml(c.code)}')"><i class="fas fa-copy"></i> نسخ</button>
-          <button class="btn btn-ghost btn-sm" onclick="toggleCoupon('${escapeHtml(c._docId||c.id)}', ${!inactive})"><i class="fas ${inactive?'fa-toggle-off':'fa-toggle-on'}"></i></button>
-          <button class="btn btn-danger btn-sm" onclick="deleteCouponAdmin('${escapeHtml(c._docId||c.id)}')"><i class="fas fa-trash"></i></button>
+          <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="copyCoupon(${jsArg(c.code)})"><i class="fas fa-copy"></i> نسخ</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleCoupon(${jsArg(c._docId||c.id)}, ${!inactive})"><i class="fas ${inactive?'fa-toggle-off':'fa-toggle-on'}"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCouponAdmin(${jsArg(c._docId||c.id)})"><i class="fas fa-trash"></i></button>
         </div>
       </div>`;
     }).join('')}</div>`;
@@ -2238,9 +2241,9 @@
           </div>
           <div></div>
           <div class="item-actions">
-            ${isPending ? `<button class="btn btn-primary btn-sm" onclick="approveTesti('${escapeHtml(t._docId||'')}')" title="وافق واعرضه في الموقع"><i class="fas fa-check"></i> وافق</button>` : `<button class="btn btn-ghost btn-sm" onclick="unpublishTesti('${escapeHtml(t._docId||'')}')" title="إخفاء من الموقع"><i class="fas fa-eye-slash"></i></button>`}
-            <button class="btn btn-ghost btn-sm" onclick="editTesti('${escapeHtml(t._docId||'')}')" title="تعديل"><i class="fas fa-pen"></i></button>
-            <button class="btn btn-danger btn-sm" onclick="deleteTestiConfirm('${escapeHtml(t._docId||'')}')" title="حذف"><i class="fas fa-trash"></i></button>
+            ${isPending ? `<button class="btn btn-primary btn-sm" onclick="approveTesti(${jsArg(t._docId||'')})" title="وافق واعرضه في الموقع"><i class="fas fa-check"></i> وافق</button>` : `<button class="btn btn-ghost btn-sm" onclick="unpublishTesti(${jsArg(t._docId||'')})" title="إخفاء من الموقع"><i class="fas fa-eye-slash"></i></button>`}
+            <button class="btn btn-ghost btn-sm" onclick="editTesti(${jsArg(t._docId||'')})" title="تعديل"><i class="fas fa-pen"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTestiConfirm(${jsArg(t._docId||'')})" title="حذف"><i class="fas fa-trash"></i></button>
           </div>
         </div>`;
       }).join('');
@@ -2932,7 +2935,7 @@
     const current = NanoStore.getSettings().invoice_template || 'receipt';
     const tpls = RodyInvoice.listTemplates();
     wrap.innerHTML = tpls.map(t => `
-      <div class="invoice-template-card ${t.id === current ? 'active' : ''}" onclick="selectInvoiceTemplate('${escapeHtml(t.id)}')" data-tpl="${escapeHtml(t.id)}">
+      <div class="invoice-template-card ${t.id === current ? 'active' : ''}" onclick="selectInvoiceTemplate(${jsArg(t.id)})" data-tpl="${escapeHtml(t.id)}">
         <div class="tpl-name">${escapeHtml(t.name)}</div>
         <div class="tpl-desc">${escapeHtml(t.desc)}</div>
       </div>
@@ -2991,7 +2994,13 @@
     const email = getVal('acc_email').trim();
     const pass = getVal('acc_password');
     if (!email || !pass || pass.length < 8) { toast('املأ إيميل وكلمة سر من 8 حروف على الأقل', 'error'); return; }
-    try { await NanoStore.changeCredentials(email, pass); toast('✅ تم التحديث'); }
+    try {
+      const r = await NanoStore.changeCredentials(email, pass);
+      toast(r && r.emailPending
+        ? '✅ كلمة السر اتغيرت — وبعتنالك رسالة تأكيد على الإيميل الجديد، الإيميل هيتغير بعد ما تأكده'
+        : '✅ تم التحديث');
+      setVal('acc_password', '');
+    }
     catch (e) { toast(errMsg(e, 'فشل'), 'error'); }
   };
 

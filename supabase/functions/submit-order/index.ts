@@ -337,6 +337,9 @@ Deno.serve(async (req) => {
     }
     if (data && data.ok === false) {
       if (data.code === "OUT_OF_STOCK") return fail(409, "OUT_OF_STOCK", "الكمية المطلوبة مش متاحة", data.details);
+      if (data.code === "COUPON_INVALID") {
+        return fail(409, "COUPON_INVALID", "كود الخصم خلص أو انتهى قبل ما الطلب يتسجل. امسحه وجرّب تاني.");
+      }
       return fail(400, "ORDER_SAVE_FAILED", "تعذر حفظ الطلب، يرجى المحاولة مرة أخرى");
     }
     saved = data && data.order ? data.order : null;

@@ -534,6 +534,19 @@ a:hover { color: var(--brand); }
 .repeater-row .icon-input { width: 130px; }
 .repeater-row input { padding: 9px 12px; background: #fff; border: 1px solid var(--border); border-radius: 9px; }
 .repeater-row .btn-icon { background: rgba(239,68,68,0.12); color: #b91c1c; }
+/* الحقول تقدر تصغر جوه الصف (من غيرها الصفحة بتعمل scroll عرضي على الموبايل) */
+.repeater-row > * { min-width: 0; }
+.repeater-row input[type="text"] { width: 100%; }
+@media (max-width: 600px) {
+  /* صف فيه حقلين نص (المميزات / ليه تختارنا): الأيقونة وزرار الحذف فوق، والحقول تحت بعرض كامل */
+  .repeater-row:has(> input[type="text"] ~ input[type="text"]) { grid-template-columns: 64px minmax(0, 1fr) auto !important; }
+  .repeater-row:has(> input[type="text"] ~ input[type="text"]) > :first-child { grid-column: 1; grid-row: 1; }
+  .repeater-row:has(> input[type="text"] ~ input[type="text"]) > .btn-danger { grid-column: 3; grid-row: 1; }
+  .repeater-row:has(> input[type="text"] ~ input[type="text"]) > input[type="text"] { grid-column: 1 / -1; }
+}
+/* جدول آخر الطلبات في الرئيسية + tooltip الرسم البياني ما يعملوش scroll عرضي على الموبايل */
+#recentOrders { overflow-x: auto; }
+.chart-card { overflow-x: clip; }
 
 /* =================== Toast (admin) =================== */
 .toast {

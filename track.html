@@ -230,9 +230,9 @@
 <div class="toast" id="toastEl"><i class="fas fa-circle-check"></i> <span id="toastText"></span></div>
 
 
-<script defer src="js/supabase-init-v7.js?v=fbeb86a1ba"></script>
+<script defer src="js/supabase-init-v7.js?v=3524bcbc6e"></script>
 <script defer src="js/data.js?v=2b303c1e47"></script>
-<script defer src="js/store.js?v=8ef0ee6bc4"></script>
+<script defer src="js/store.js?v=97efb84c1d"></script>
 <script defer src="js/email.js?v=167b17b5d9"></script>
 <script defer>
 (function(){
@@ -248,6 +248,8 @@
     if (s == null) return '';
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  // قيمة نصية آمنة كـ argument جوه onclick="fn(...)" (أسماء فيها ' مثلاً)
+  function jsArg(v) { return escapeHtml(JSON.stringify(v == null ? '' : String(v))); }
   // يحوّل رابط الصورة مهما كان مصدره: Base64، رابط كامل، أصل الموقع، أو مسار Supabase Storage.
   function mediaUrl(raw) {
     const value = String(raw || '').trim();
@@ -423,7 +425,9 @@
                 _lastShownStatus = o.shipping_status;
               }
               currentOrder = o;
-              renderOrder(o);
+              // مفيش جديد؟ ما نعيدش رسم الصفحة (كان بيمسح التقييم اللي العميل بيكتبه كل 15 ثانية)
+              if (JSON.stringify(o) === _lastRenderedSig) return;
+              renderOrderKeepingInput(o);
             } catch (e) {}
           }, 15000);
         } catch(e) {}
@@ -438,7 +442,27 @@
     }
   };
 
+  let _lastRenderedSig = '';
+  // إعادة رسم الطلب من غير ما يضيع اللي العميل كاتبه (التقييمات والمدينة والنجوم)
+  function renderOrderKeepingInput(o) {
+    const wrap = $('trackResult');
+    const kept = [];
+    if (wrap) wrap.querySelectorAll('textarea[id], input[id]').forEach(el => {
+      if (el.type !== 'file') kept.push([el.id, el.value]);
+    });
+    const activeId = document.activeElement && document.activeElement.id;
+    renderOrder(o);
+    kept.forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (!el || el.value === val) return;
+      el.value = val;
+      const m = /^trkRvVal(?:_(.+)|(Brand))$/.exec(id);
+      if (m) window.trkSetRating(m[2] ? 'Brand' : m[1], Number(val) || 5);
+    });
+    if (activeId) { const el = document.getElementById(activeId); if (el && el.focus) el.focus({ preventScroll: true }); }
+  }
   function renderOrder(o) {
+    _lastRenderedSig = JSON.stringify(o);
     $('trackForm').classList.add('hidden');
     const wrap = $('trackResult');
     wrap.classList.remove('hidden');
@@ -555,7 +579,7 @@
         ? `${statusBanner}<div style="margin-top:6px;padding:10px;background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.20);border-radius:10px;"><div style="font-weight:800;color:#065f46;margin-bottom:6px;"><i class="fas fa-image"></i> صورة التحويل المرفوعة</div><a href="${escapeHtml(mediaUrl(screenshotUrl))}" target="_blank"><img src="${escapeHtml(mediaUrl(screenshotUrl))}" style="width:100%;max-width:240px;border-radius:8px;border:1px solid var(--accent-warm, #3FB8C2);"></a></div>`
         : `<div style="margin-top:12px;padding:12px;background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.08),rgba(var(--accent-rgb, 15,155,168), 0.05));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.40);border-radius:10px;">
               <div style="font-weight:800;color:var(--brand-dark);margin-bottom:8px;"><i class="fas fa-camera"></i> ارفع صورة إيصال التحويل</div>
-              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,${jsArg(o.order_number)},${jsArg(o._docId||'')})">
               <button type="button" class="btn btn-primary" onclick="document.getElementById('trkScreenshotInput_${escapeHtml(o.order_number)}').click()" style="width:100%;"><i class="fas fa-cloud-arrow-up"></i> رفع صورة الإيصال</button>
               <div style="font-size:0.8rem;color:var(--text-2);margin-top:6px;">ارفع صورة إيصال التحويل وهتوصللنا تلقائياً للمراجعة.</div>
           </div>`;
@@ -584,7 +608,7 @@
         ? `${statusBanner}<div style="margin-top:6px;padding:10px;background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.20);border-radius:10px;"><div style="font-weight:800;color:#065f46;margin-bottom:6px;"><i class="fas fa-image"></i> صورة التحويل المرفوعة</div><a href="${escapeHtml(mediaUrl(screenshotUrl))}" target="_blank"><img src="${escapeHtml(mediaUrl(screenshotUrl))}" style="width:100%;max-width:240px;border-radius:8px;border:1px solid var(--accent-warm, #3FB8C2);"></a></div>`
         : `<div style="margin-top:12px;padding:12px;background:linear-gradient(135deg,rgba(var(--accent-rgb, 15,155,168), 0.08),rgba(var(--accent-rgb, 15,155,168), 0.05));border:1px dashed rgba(var(--accent-rgb, 15,155,168), 0.40);border-radius:10px;">
               <div style="font-weight:800;color:var(--brand-dark);margin-bottom:8px;"><i class="fas fa-camera"></i> عايز تحوّل بدل الكاش؟ ارفع صورة الإيصال هنا</div>
-              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+              <input type="file" id="trkScreenshotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,${jsArg(o.order_number)},${jsArg(o._docId||'')})">
               <button type="button" class="btn btn-primary" onclick="document.getElementById('trkScreenshotInput_${escapeHtml(o.order_number)}').click()" style="width:100%;"><i class="fas fa-cloud-arrow-up"></i> ارفع صورة التحويل</button>
               <div style="font-size:0.8rem;color:var(--text-2);margin-top:6px;">اختياري — لو دفعت أونلاين حمّل صورة إيصال التحويل وهتوصللنا تلقائياً للمراجعة.</div>
           </div>`;
@@ -615,7 +639,7 @@
             <div style="font-weight:900;color:#78350f;font-size:1rem;margin-bottom:2px;">دفعت تحويل؟ ابعتلنا صورة الإيصال من هنا</div>
             <div style="font-size:0.84rem;color:#92400e;font-weight:700;">ارفع الصورة مباشرة، وهنراجعها ونرد عليك بأسرع وقت </div>
           </div>
-          <input type="file" id="trkTopShotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,'${escapeHtml(o.order_number)}','${escapeHtml(o._docId||'')}')">
+          <input type="file" id="trkTopShotInput_${escapeHtml(o.order_number)}" accept="image/*" style="display:none;" onchange="uploadPaymentScreenshot(event,${jsArg(o.order_number)},${jsArg(o._docId||'')})">
           <button type="button" class="btn btn-primary" onclick="document.getElementById('trkTopShotInput_${escapeHtml(o.order_number)}').click()" style="padding:12px 18px;font-weight:900;flex-shrink:0;"><i class="fas fa-cloud-arrow-up"></i> رفع صورة التحويل</button>
         </div>
       </div>` : '';
@@ -702,9 +726,20 @@
   // Reset
   // ===== 📸 رفع صورة إيصال التحويل =====
   window.uploadPaymentScreenshot = async function(ev, orderNumber, docId) {
-    const file = ev.target.files && ev.target.files[0];
+    let file = ev.target.files && ev.target.files[0];
     if (!file) return;
     try {
+      // صور الموبايل بتبقى كبيرة (أكتر من 5 ميجا = حد التخزين): نصغّرها لـ JPEG قبل الرفع
+      try {
+        const small = await compressImage(file, 1600, 0.82);
+        file = new File([dataUrlToBlob(small)], 'receipt.jpg', { type: 'image/jpeg' });
+      } catch (e) {
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type || '') || file.size > 5 * 1024 * 1024) {
+          toast('الصورة دي مش مدعومة أو كبيرة جداً — ابعت صورة JPG أو PNG للإيصال (أو Screenshot)', 'error');
+          return;
+        }
+      }
+      toast('جاري رفع الصورة...', 'info');
       const url = await uploadMediaFile(file, 'payment-screenshots');
       // تحديث الأوردر في supabase
       const id = docId || (currentOrder && currentOrder._docId) || orderNumber;
@@ -722,7 +757,7 @@
         const refreshed = await NanoStore.findOrderByNumber(currentOrder.order_number, currentOrder.order_password);
         if (refreshed && !refreshed.error) {
           currentOrder = refreshed;
-          renderOrder(refreshed);
+          renderOrderKeepingInput(refreshed);
         } else {
           setTimeout(() => location.reload(), 1200);
         }
@@ -795,14 +830,14 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">مدينتك (اختياري)</label>
-              <input type="text" id="trkRvCityBrand" class="form-input" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
+              <input type="text" id="trkRvCityBrand" class="form-input" maxlength="60" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">شاركينا تجربتك مع البراند <span class="req">*</span></label>
-            <textarea id="trkRvTextBrand" class="form-textarea" placeholder="اكتب تجربتك العامة مع تقنيات الرشاقة والجمال: الخدمة، الشحن، جودة التغليف، تجربة الموقع..." style="min-height:90px;"></textarea>
+            <textarea id="trkRvTextBrand" class="form-textarea" maxlength="1000" placeholder="اكتب تجربتك العامة مع تقنيات الرشاقة والجمال: الخدمة، الشحن، جودة التغليف، تجربة الموقع..." style="min-height:90px;"></textarea>
           </div>
-          <button class="btn btn-primary btn-block" onclick="submitTrkBrandReview('${escapeHtml(orderNum)}','${escapeHtml(o.full_name||'')}')">
+          <button class="btn btn-primary btn-block" onclick="submitTrkBrandReview(${jsArg(orderNum)},${jsArg(o.full_name||'')})">
             <i class="fas fa-paper-plane"></i> إرسال تقييم البراند
           </button>
         </div>`;
@@ -843,21 +878,21 @@
         <div class="form-group">
           <label class="form-label">تقييمك</label>
           <div class="rating-input" id="trkRvRating_${escapeHtml(safePid)}">
-            ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn active" data-val="${n}" onclick="trkSetRating('${escapeHtml(safePid)}', ${n})">★</button>`).join('')}
+            ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn active" data-val="${n}" onclick="trkSetRating(${jsArg(safePid)}, ${n})">★</button>`).join('')}
           </div>
           <input type="hidden" id="trkRvVal_${escapeHtml(safePid)}" value="5">
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">مدينتك (اختياري)</label>
-            <input type="text" id="trkRvCity_${escapeHtml(safePid)}" class="form-input" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
+            <input type="text" id="trkRvCity_${escapeHtml(safePid)}" class="form-input" maxlength="60" placeholder="مثلاً: القاهرة" value="${escapeHtml(o.city||'')}${o.governorate||o.region? ' - ' + escapeHtml(o.governorate||o.region):''}">
           </div>
         </div>
         <div class="form-group">
           <label class="form-label">رأيك في المنتج <span class="req">*</span></label>
-          <textarea id="trkRvText_${escapeHtml(safePid)}" class="form-textarea" placeholder="اكتب تجربتك مع المنتج..." style="min-height:90px;"></textarea>
+          <textarea id="trkRvText_${escapeHtml(safePid)}" class="form-textarea" maxlength="1000" placeholder="اكتب تجربتك مع المنتج..." style="min-height:90px;"></textarea>
         </div>
-        <button class="btn btn-primary btn-block" onclick="submitTrkReview('${escapeHtml(safePid)}','${escapeHtml(productId)}','${escapeHtml(productName)}','${escapeHtml(orderNum)}','${escapeHtml(o.full_name||'')}')">
+        <button class="btn btn-primary btn-block" onclick="submitTrkReview(${jsArg(safePid)},${jsArg(productId)},${jsArg(productName)},${jsArg(orderNum)},${jsArg(o.full_name||'')})">
           <i class="fas fa-paper-plane"></i> إرسال التقييم
         </button>
       </div>`;
@@ -895,30 +930,30 @@
     const card = document.getElementById('trkRvCard_' + safePid);
     const btn = card ? card.querySelector('button.btn-primary') : null;
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...'; }
+    // الاسم والمنتج بياخدهم السيرفر من الطلب نفسه — هنا بنبعت التقييم والنص والمدينة بس
     const data = {
       name: customerName || 'عميل',
       city: city.trim(),
       rating,
       text: text.trim(),
       product_id: productId,
-      product_name: productName,
-      order_number: orderNum,
-      verified_buyer: true,
-      pending: true,
-      published: false,
-      created_at: new Date().toISOString()
+      product_name: productName
     };
-    try {
-      await NanoStore.saveTestimonial(data);
+    const thanks = (line) => {
       if (card) {
         card.innerHTML = `
           <div class="trk-review-thanks">
             <i class="fas fa-heart"></i>
             شكراً جزيلاً على رأيك <br>
-            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة</span>
+            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">${escapeHtml(line)}</span>
           </div>`;
       }
+    };
+    try {
+      await NanoStore.submitReview(orderNum, (currentOrder && currentOrder.order_password) || _trackedPassword, data);
+      thanks('تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة');
     } catch (e) {
+      if (e && e.code === 'ALREADY_REVIEWED') { thanks(e.message_ar); return; }
       console.error(e);
       toast((e && e.message_ar) || 'تعذر إرسال التقييم', 'error');
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال التقييم'; }
@@ -942,24 +977,23 @@
       city: city.trim(),
       rating,
       text: text.trim(),
-      review_type: 'brand',
-      order_number: orderNum,
-      verified_buyer: true,
-      pending: true,
-      published: false,
-      created_at: new Date().toISOString()
+      review_type: 'brand'
     };
-    try {
-      await NanoStore.saveTestimonial(data);
+    const thanks = (line) => {
       if (card) {
         card.innerHTML = `
           <div class="trk-review-thanks">
             <i class="fas fa-heart"></i>
             شكراً جزيلاً على تقييمك لـ تقنيات الرشاقة والجمال <br>
-            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة</span>
+            <span style="font-weight:600;font-size:0.9rem;color:var(--brand-dark);display:block;margin-top:6px;">${escapeHtml(line)}</span>
           </div>`;
       }
+    };
+    try {
+      await NanoStore.submitReview(orderNum, (currentOrder && currentOrder.order_password) || _trackedPassword, data);
+      thanks('تقييمك وصلنا — هيظهر على الموقع بعد موافقة الإدارة');
     } catch (e) {
+      if (e && e.code === 'ALREADY_REVIEWED') { thanks(e.message_ar); return; }
       console.error(e);
       toast((e && e.message_ar) || 'تعذر إرسال التقييم', 'error');
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال تقييم البراند'; }
@@ -995,6 +1029,14 @@
       </div>`).join('');
     const btn = $('trkRetAddImageBtn');
     if (btn) btn.style.display = _trkRetImages.length >= 3 ? 'none' : '';
+  }
+  function dataUrlToBlob(dataUrl) {
+    const m = /^data:([^;,]+)?;base64,(.*)$/.exec(String(dataUrl || ''));
+    if (!m) throw new Error('Invalid image data');
+    const raw = atob(m[2]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] || 'image/jpeg' });
   }
   function compressImage(file, maxDim=1400, quality=0.82) {
     return new Promise((resolve, reject) => {

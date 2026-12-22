@@ -5,7 +5,7 @@
      demo catalog today, Supabase products table once connected).
    - Submit: validate → open WhatsApp (store number from js/site-config.js)
      with a prefilled Arabic message → short success note under the button.
-   - TODO(supabase): see saveConsultationToDb() below.
+   - A copy is saved in Supabase (public.consultations) — saveConsultationToDb().
    ===================================================================== */
 (function () {
   'use strict';
@@ -145,23 +145,9 @@
   }
 
   /* ---------------------------------------------------------------------
-     TODO(supabase): when Supabase is connected (js/site-config.js → supabase.url
-     + anonKey), also store each request in public.consultations
-     (table + RLS: Supabase migration sbt_schema — public insert only, admin read).
-     Turn it on by replacing the early `return` below with the insert:
-
-       var sb = window.__RODY_SB__;
-       if (!window.SBT_SUPABASE_CONFIGURED || !sb) return Promise.resolve();
-       return sb.from('consultations').insert({
-         name: record.name,
-         phone: record.phone,
-         clinic: record.clinic || null,
-         device: record.device || null,
-         message: record.message || null
-       }).then(function (res) { if (res.error) console.warn('[consultation] save failed', res.error); });
-
-     Don't chain .select() after insert(): anonymous visitors have no read access.
-     WhatsApp stays the primary channel, so a failed insert must never block it.
+     Backup copy of each request in public.consultations (anon may insert only,
+     admin reads). WhatsApp stays the primary channel, so a failed insert never
+     blocks it. No .select() after insert(): visitors have no read access.
      --------------------------------------------------------------------- */
   function saveConsultationToDb(record) {
     var sb = window.__RODY_SB__;
