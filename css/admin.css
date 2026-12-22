@@ -941,7 +941,7 @@ a:hover { color: var(--brand); }
 .notify-steps summary { cursor: pointer; font-weight: 800; color: var(--brand-dark); }
 .notify-steps ol { margin: 8px 0; padding-inline-start: 20px; }
 .notify-steps a { color: var(--brand-dark); font-weight: 800; }
-.notify-steps code { background: var(--brand-light); color: var(--brand-dark); padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; overflow-wrap: anywhere; }
+.notify-steps code { display: block; width: fit-content; max-width: 100%; margin: 4px 0; background: var(--brand-light); color: var(--brand-dark); padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; user-select: all; }
 .notify-hint { font-size: 0.84rem; line-height: 1.9; color: var(--text-2); margin-bottom: 12px; }
 
 @media (max-width: 640px) {
